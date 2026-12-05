@@ -2000,5 +2000,6 @@
 ],
 "notes_file": "data/notes.json",
 "n_text": 1308,
-"model_version": "v7"
+"model_version": "v7",
+"wml_perched_file": "data/wml_perched.json"
 }
