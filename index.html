@@ -199,7 +199,7 @@ async function boot(){IDX=JSON.parse(await (await fetch('data/index.json')).text
  {const dec=a=>{const o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([y/1e5,x/1e5])}return o};
   const ST={1:{color:'#00d5ff',weight:2.4,minZ:7,t:''},2:{color:'#00d5ff',weight:1.4,minZ:9,t:''},3:{color:'#00d5ff',weight:.9,minZ:11,t:''},4:{color:'#6b5fb0',weight:1.6,minZ:7,t:' (palaeodrainage)',dash:'6 4'}};
   let NM=[],lay={},minor={},MIX=null,started=false;
-  const mk=(d,cls)=>{const g=[];for(const r of d.f){if(r[1]!==cls)continue;const st=ST[cls];const pl=L.polyline(dec(r[3]),{pane:'hydro',color:st.color,weight:st.weight,opacity:.85,dashArray:st.dash||null});const n=NM[r[0]];if(n||st.t)pl.bindTooltip(esc(n||'Watercourse')+st.t,{sticky:true});g.push(pl)}return L.layerGroup(g)};
+  const mk=(d,cls)=>{const g=[];for(const r of d.f){if(r[1]!==cls)continue;const st=ST[cls];const pl=L.polyline(dec(r[3]),{pane:'hydro',color:st.color,weight:st.weight,opacity:.5,dashArray:st.dash||null});const n=NM[r[0]];if(n||st.t)pl.bindTooltip(esc(n||'Watercourse')+st.t,{sticky:true});g.push(pl)}return L.layerGroup(g)};
   const upd=async()=>{const on=$('#lHy').checked,z=map.getZoom();
    if(on&&!started){started=true;$('#status').textContent='Loading watercourses…';const d=await gjson('data/hydro_major.json');NM=d.names;for(const c of [1,2,4])lay[c]=mk(d,c);$('#status').textContent=`${IDX.sheets.length} sheets · watercourses on`}
    for(const c of [1,2,4]){if(!lay[c])continue;if(on&&z>=ST[c].minZ)lay[c].addTo(map);else lay[c].remove()}
