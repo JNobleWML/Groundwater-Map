@@ -104,7 +104,7 @@ const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), CRGB=COL.map(hex), dot
 const cols=t=>{const I={};t.cols.forEach((k,i)=>I[k]=i);return I};
 let IDX,SHEETS=[],BR=null,NT=null,WP=null,mode='dmin',marker=null,last=null;
 const gjson=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()};
-const map=L.map('map',{preferCanvas:true,minZoom:6,maxZoom:17,zoomSnap:0.25,zoomDelta:0.5}).setView([-31,119],6);window._map=map;
+const map=L.map('map',{preferCanvas:true,minZoom:4,maxZoom:17,zoomSnap:0.25,zoomDelta:0.5}).setView([-31,119],6);window._map=map;
 for(const [p,z] of [['hill',250],['model',300],['roads',340],['hydro',345],['loc',350]])map.createPane(p).style.zIndex=z;
 const BLK=k=>IDX?.blocks[k]||{domains:{},cv_by_domain:{},cv:{rmse:5,medae:2}}, domName=(d,k)=>BLK(k).domains[d]||'';
 const err=(d,k)=>{const b=BLK(k),c=b.cv_by_domain[domName(d,k)]||b.cv;return{rmse:c.rmse,medae:c.medae}};
@@ -209,9 +209,10 @@ function drawBores(){boreLayer.clearLayers();if(map.getZoom()<11)return;const bb
 // ---------- start-up: sheets, bores and overlays all load in parallel ----------
 async function boot(){IDX=await gjson('data/index.json');const S=IDX.sheets;
  map.fitBounds(L.latLngBounds(S.map(m=>m.bounds).flat()),{padding:[10,10]});legend();
- const sl=L.layerGroup().addTo(map);for(const m of S){const [w,s_,e,n]=m.sheet;L.imageOverlay(m.hillshade,m.bounds,{pane:'hill',opacity:.5}).addTo(map);
+ const sl=L.layerGroup().addTo(map),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;L.imageOverlay(m.hillshade,m.bounds,{pane:'hill',opacity:.5}).addTo(map);
   L.rectangle([[s_,w],[n,e]],{color:'#111',weight:1,fill:false,dashArray:'4 4',interactive:false,pane:'loc'}).addTo(sl);
-  L.marker([n-0.04,w+0.04],{icon:L.divIcon({className:'lbl',html:esc(m.name),iconSize:null,iconAnchor:[0,0]}),interactive:false}).addTo(sl)}
+  L.marker([n-0.04,w+0.04],{icon:L.divIcon({className:'lbl',html:esc(m.name),iconSize:null,iconAnchor:[0,0]}),interactive:false}).addTo(lb)}
+ const lbz=()=>map.getZoom()>=6?lb.addTo(map):lb.remove();map.on('zoomend',lbz);lbz();   // sheet names only from zoom 6 (whole-extent view stays readable)
  $('#status').textContent=`Loading ${S.length} sheets…`;const sheets=loadSheets(S);
  const B_=IDX.blocks,sum=k=>Object.values(B_).reduce((t,b)=>t+b[k],0);
  const tbl=(k,t)=>`<h2>${t}</h2><table><tr><th>Domain</th><th class="n">Bores</th><th class="n">RMSE</th><th class="n">Typical</th></tr>${Object.entries(B_[k].cv_by_domain).map(([d,c])=>`<tr><td>${esc(d)}</td><td class="n">${c.n}</td><td class="n">${c.rmse.toFixed(1)} m</td><td class="n">±${c.medae.toFixed(1)} m</td></tr>`).join('')}<tr><td><b>All</b></td><td class="n">${B_[k].n_bores}</td><td class="n">${B_[k].cv.rmse.toFixed(1)} m</td><td class="n">±${B_[k].cv.medae.toFixed(1)} m</td></tr></table>`;
