@@ -1349,24 +1349,24 @@
 "name": "Shark Bay-Edel",
 "code": "SG 49-8, SG 49-12",
 "hillshade": "data/Shark_Bay-Edel_hillshade.png",
-"nx": 1472,
-"ny": 2552,
+"nx": 1494,
+"ny": 2927,
 "px": 100.0,
-"x0": 12548843.695143575,
+"x0": 12547571.588437224,
 "y1": -2872166.8787602163,
 "bounds": [
 [
--27.030688273472627,
-112.72818089374366
+-27.33082316506671,
+112.7167533647702
 ],
 [
 -24.970868327723235,
-114.05026330335275
+114.05827969095742
 ]
 ],
 "sheet": [
 112.8,
--27.0,
+-27.3,
 114,
 -25
 ],
@@ -2892,51 +2892,58 @@
 "15": "Carnarvon Basin",
 "16": "Canning Basin (Broome/Wallal)",
 "17": "Alluvium, palaeochannel and calcrete",
-"18": "Hamersley Basin (Wittenoom/Fortescue)"
+"18": "Hamersley Basin (Wittenoom/Fortescue)",
+"19": "Coastal limestone and dunes (Quaternary, GSWA 1:500k)"
 },
 "cv_by_domain": {
 "Fractured rock/regolith": {
-"n": 712,
-"rmse": 6.48,
-"mae": 4.18,
-"medae": 2.64
+"n": 711,
+"rmse": 5.93,
+"mae": 4.01,
+"medae": 2.77
 },
 "Carnarvon Basin": {
-"n": 596,
-"rmse": 10.55,
-"mae": 6.31,
-"medae": 3.75
+"n": 572,
+"rmse": 10.26,
+"mae": 6.51,
+"medae": 4.3
 },
 "Alluvium, palaeochannel and calcrete": {
-"n": 423,
-"rmse": 5.02,
-"mae": 3.28,
-"medae": 2.09
+"n": 327,
+"rmse": 5.45,
+"mae": 3.79,
+"medae": 2.9
 },
 "Hamersley Basin (Wittenoom/Fortescue)": {
 "n": 20,
-"rmse": 36.03,
-"mae": 22.5,
-"medae": 9.81
+"rmse": 37.63,
+"mae": 22.58,
+"medae": 11.37
+},
+"Coastal limestone and dunes (Quaternary, GSWA 1:500k)": {
+"n": 126,
+"rmse": 4.44,
+"mae": 2.53,
+"medae": 1.47
 }
 },
 "cv": {
-"rmse": 8.710832957619155,
-"mae": 4.893280785800741,
-"medae": 2.824170927361159
+"rmse": 8.461792165993112,
+"mae": 4.885288027079757,
+"medae": 3.0016778279208145
 },
 "since2000": {
-"n": 253,
+"n": 254,
 "vgm": {
-"nugget": 0.023754882772483582,
-"psill": 0.01625881083212412,
-"range": 1000.0000000000001
+"nugget": 0.02378406879709427,
+"psill": 0.016158927804955696,
+"range": 1000.0000008607277
 },
 "median_shift": 0.0,
 "p90_shift": 0.35999999999999976,
-"cv_rmse": 0.5916920138318669
+"cv_rmse": 0.5907974593581947
 },
-"n_bores": 1751,
+"n_bores": 1756,
 "n_shallow": 258,
 "n_hb1_control": 0
 },
@@ -3245,6 +3252,6 @@
 ],
 "notes_file": "data/notes.json",
 "n_text": 1308,
-"model_version": "v11",
+"model_version": "v12",
 "wml_perched_file": "data/wml_perched.json"
 }
