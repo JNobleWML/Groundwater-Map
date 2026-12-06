@@ -196,7 +196,7 @@ function lines(chk,pane,major,index,ST,opacity,label,lazy){   // delta-coded pol
    else if(minor[fn]&&minor[fn]!=='loading'){if(vis&&on&&map.getZoom()>=ST[3].minZ)minor[fn].addTo(map);else minor[fn].remove()}}};
  map.on('zoomend moveend',upd);$(chk).addEventListener('change',upd);if(!lazy)upd()}
 lines('#lRd','roads','data/roads_major.json','data/roads_minor_index.json',{1:{color:'#b5651d',weight:2.6,minZ:7},2:{color:'#c98a4b',weight:1.6,minZ:9},3:{color:'#8a8a8a',weight:1,minZ:12}},.45,(n,r)=>n&&n+(r[2]?' (unsealed)':''));
-lines('#lHy','hydro','data/hydro_major.json','data/hydro_minor_index.json',{1:{color:'#00d5ff',weight:2.4,minZ:7},2:{color:'#00d5ff',weight:1.4,minZ:9},3:{color:'#00d5ff',weight:.9,minZ:11},4:{color:'#6b5fb0',weight:1.6,minZ:7,dash:'6 4',t:' (palaeodrainage)'}},.5,(n,r,st)=>(n||st.t)&&(n||'Watercourse')+(st.t||''),true);
+lines('#lHy','hydro','data/hydro_major.json','data/hydro_minor_index.json',{1:{color:'#00d5ff',weight:1.92,minZ:7},2:{color:'#00d5ff',weight:1.12,minZ:9},3:{color:'#00d5ff',weight:.72,minZ:11},4:{color:'#6b5fb0',weight:1.28,minZ:7,dash:'6 4',t:' (palaeodrainage)'}},.5,(n,r,st)=>(n||st.t)&&(n||'Watercourse')+(st.t||''),true);
 const boreLayer=L.layerGroup().addTo(map);
 function drawBores(){boreLayer.clearLayers();if(map.getZoom()<11)return;const bb=map.getBounds().pad(.1),inb=(r,I)=>bb.contains([r[I.lat],r[I.lon]]);
  const show={wt:$('#bWT').checked,sh:$('#bSH').checked,nw:$('#bNW').checked,art:$('#bNW').checked,qc:$('#bNW').checked};
