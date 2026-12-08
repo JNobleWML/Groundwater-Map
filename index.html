@@ -76,7 +76,8 @@ details{margin-top:16px;font-size:13px}summary{cursor:pointer;font-weight:600}
 <script src="leaflet.js"></script><script src="proj4.js"></script>
 <script id="decoder" type="text/js-worker">
 // Fetch, gunzip and decode one packed sheet (tools/pack_sheets.py): mask + MED-predicted, zigzag byte planes.
-onmessage=async({data:{url,nx,ny,id}})=>{try{let b=new Uint8Array(await (await fetch(url)).arrayBuffer());
+const get=async(url,ver)=>{try{const c=await caches.open('gw-'+ver);let r=await c.match(url);if(!r){r=await fetch(url);if(r.ok)await c.put(url,r.clone())}return r}catch(e){return fetch(url)}};   // kept on the device until the model version changes
+onmessage=async({data:{url,nx,ny,id,cs,ver}})=>{try{const res=await get(url,ver);if(!res.ok)throw new Error(res.status);let b=new Uint8Array(await res.arrayBuffer());
  if(b[0]===0x1f&&b[1]===0x8b)b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
  const n=nx*ny,dv=new DataView(b.buffer),F=[];let o=3;for(let k=0;k<7;k++){const L=dv.getUint32(o,true);F.push(b.subarray(o+4,o+4+L));o+=4+L}
  const nd=new Uint8Array(n);let V=0;for(let i=0;i<n;i++){nd[i]=F[0][i>>3]>>(7-(i&7))&1;V+=1-nd[i]}
@@ -88,7 +89,12 @@ onmessage=async({data:{url,nx,ny,id}})=>{try{let b=new Uint8Array(await (await f
  const s={dmin:new Uint16Array(n),d2000:new Uint16Array(n),dmax:new Uint16Array(n),ground:new Int16Array(n),sd:new Uint8Array(n),flags:new Uint8Array(n)};
  for(let i=0,k=0;i<n;i++){if(nd[i]){s.dmin[i]=s.d2000[i]=s.dmax[i]=65535;continue}
   s.dmin[i]=dm[i];s.d2000[i]=dm[i]+d2[i];s.dmax[i]=dm[i]+dx[i];s.ground[i]=g[i];s.sd[i]=F[5][k];s.flags[i]=F[6][k++]}
- postMessage({id,s},Object.values(s).map(a=>a.buffer))}catch(e){postMessage({id,err:String(e)})}};
+ // hillshade from the ground grid (sun from the north-west, 45 deg up; vertical x3), grey + alpha for the 'hill' pane
+ const hill=new Uint8ClampedArray(n*4),Z=Math.PI/4,AZ=Math.PI*3/4,zf=3,G=(r,c,i)=>(r<0||c<0||r>=ny||c>=nx||nd[r*nx+c])?g[i]:g[r*nx+c];
+ for(let r=0,i=0;r<ny;r++)for(let c=0;c<nx;c++,i++){if(nd[i])continue;
+  const dx=(G(r,c+1,i)-G(r,c-1,i))/(20*cs),dy=(G(r+1,c,i)-G(r-1,c,i))/(20*cs),sl=Math.atan(zf*Math.hypot(dx,dy)),as=Math.atan2(dy,-dx);
+  const v=255*Math.max(0,Math.cos(Z)*Math.cos(sl)+Math.sin(Z)*Math.sin(sl)*Math.cos(AZ-as));hill[4*i]=hill[4*i+1]=hill[4*i+2]=v;hill[4*i+3]=255}
+ postMessage({id,s,hill},[...Object.values(s).map(a=>a.buffer),hill.buffer])}catch(e){postMessage({id,err:String(e)})}};
 </script>
 <script>
 {
@@ -103,7 +109,7 @@ const KIND={wt:['#111','Watertable bore'],sh:['#d01c8b','Shallow / perched recor
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), CRGB=COL.map(hex), dot=(c,s=9)=>`<i style="display:inline-block;width:${s}px;height:${s}px;border-radius:50%;background:${c}"></i>`;
 const cols=t=>{const I={};t.cols.forEach((k,i)=>I[k]=i);return I};
 let IDX,SHEETS=[],BR=null,NT=null,WP=null,mode='dmin',marker=null,last=null;
-const gjson=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()};
+const _gj={},gjson=u=>_gj[u]??=fetch(u).then(r=>{if(!r.ok){delete _gj[u];throw new Error(u+' '+r.status)}return r.json()});let openLines;const LINES_READY=new Promise(r=>openLines=r);
 const map=L.map('map',{preferCanvas:true,minZoom:4,maxZoom:17,zoomSnap:0.25,zoomDelta:0.5}).setView([-31,119],6);window._map=map;
 for(const [p,z] of [['hill',250],['model',300],['roads',340],['hydro',345],['loc',350]])map.createPane(p).style.zIndex=z;
 const BLK=k=>IDX?.blocks[k]||{domains:{},cv_by_domain:{},cv:{rmse:5,medae:2}}, domName=(d,k)=>BLK(k).domains[d]||'';
@@ -122,14 +128,21 @@ function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas'
   else{const d=arr[i];let k=0;while(k<10&&d>=BINS[k+1])k++;c=CRGB[k]}
   const j=i*4;px[j]=c[0];px[j+1]=c[1];px[j+2]=c[2];px[j+3]=255}
  cx.putImageData(im,0,0);
- cv.toBlob(b=>{const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov)s.ov.setUrl(u);else s.ov=L.imageOverlay(u,m.bounds,{pane:'model',opacity:+$('#op').value}).addTo(map);if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+ cv.toBlob(b=>{const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov){s.ov.setUrl(u);s.ov.setBounds(L.latLngBounds(m.bounds))}else s.ov=L.imageOverlay(u,m.bounds,{pane:'model',opacity:+$('#op').value}).addTo(map);if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
 const renderAll=()=>{legend();SHEETS.forEach(s=>s.dmin&&render(s))};
-function loadSheets(list){const src=URL.createObjectURL(new Blob([$('#decoder').textContent],{type:'text/javascript'}));
+const BYNAME={},ovMeta=m=>{const o=m.ov,P=L.CRS.EPSG3857,a=P.unproject(L.point(m.x0,m.y1)),b=P.unproject(L.point(m.x0+o.nx*o.px,m.y1-o.ny*o.px));
+ return Object.assign({},m,{nx:o.nx,ny:o.ny,px:o.px,bounds:[[b.lat,a.lng],[a.lat,b.lng]]})};
+function hillshade(s,rgba){const m=s.meta,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(rgba,m.nx,m.ny),0,0);
+ cv.toBlob(b=>{const u=URL.createObjectURL(b),old=s.hurl;s.hurl=u;if(s.hov){s.hov.setUrl(u);s.hov.setBounds(L.latLngBounds(m.bounds))}else s.hov=L.imageOverlay(u,m.bounds,{pane:'hill',opacity:.5,interactive:false}).addTo(map);if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+function loadSheets(list,tier,label){const src=URL.createObjectURL(new Blob([$('#decoder').textContent],{type:'text/javascript'}));
  const q=list.map((m,id)=>({m,id})),pend={},nW=Math.min(4,Math.max(2,(navigator.hardwareConcurrency||4)-1));let done=0;
- return new Promise(ok=>{const next=w=>{const t=q.shift();if(!t){w.terminate();return}pend[t.id]=t.m;w.postMessage({url:new URL(t.m.data,location.href).href,nx:t.m.nx,ny:t.m.ny,id:t.id})};
+ return new Promise(ok=>{const next=w=>{const t=q.shift();if(!t){w.terminate();return}pend[t.id]=t.m;const d=tier==='ov'?t.m.ov:t.m,lat=(t.m.sheet[1]+t.m.sheet[3])/2;
+   w.postMessage({url:new URL(d.data+'?v='+encodeURIComponent(IDX.model_version),location.href).href,nx:d.nx,ny:d.ny,id:t.id,cs:d.px*Math.cos(lat*Math.PI/180),ver:IDX.model_version})};
   for(let k=0;k<nW;k++){const w=new Worker(src);w.onmessage=({data})=>{const m=pend[data.id];
-    if(data.s){const s=Object.assign({meta:m},data.s);SHEETS.push(s);render(s);if(last&&!last.v)query(last.ll,last.label)}else console.error(m.name,data.err);
-    $('#status').textContent=++done<list.length?`Loaded ${done} of ${list.length} sheets`:`${list.length} sheets${BR?` · ${BR.rows.length.toLocaleString()} bores with levels`:''}`;
+    if(data.s){const meta=tier==='ov'?ovMeta(m):m;let s=BYNAME[m.name];
+     if(s)Object.assign(s,data.s,{meta,tier});else{s=Object.assign({meta,tier},data.s);SHEETS.push(s);BYNAME[m.name]=s}
+     render(s);hillshade(s,data.hill);if(last&&!last.v)query(last.ll,last.label)}else console.error(m.name,data.err);
+    $('#status').textContent=++done<list.length?`${label} ${done} of ${list.length}`:`${label} done`;
     if(done===list.length)ok();next(w)};next(w)}})}
 function sample(ll){const p=L.CRS.EPSG3857.project(ll);
  for(const s of SHEETS){const m=s.meta,c=Math.floor((p.x-m.x0)/m.px),r=Math.floor((m.y1-p.y)/m.px);
@@ -187,7 +200,7 @@ function lines(chk,pane,major,index,ST,opacity,label,lazy){   // delta-coded pol
  let NM=[],lay={},minor={},MIX=null,started=false;
  const mk=(d,cls)=>L.layerGroup(d.f.filter(r=>r[1]===cls).map(r=>{const st=ST[cls],nm=d.names||NM,pl=L.polyline(dec(r[3]),{pane,color:st.color,weight:st.weight,opacity,dashArray:st.dash||(r[2]?'4 3':null)}),t=label(nm[r[0]],r,st);if(t)pl.bindTooltip(esc(t),{sticky:true});return pl}));
  const upd=async()=>{const on=$(chk).checked,z=map.getZoom();
-  if(on&&!started){started=true;const d=await gjson(major);NM=d.names;for(const c in ST)if(c!=='3')lay[c]=mk(d,+c)}
+  if(on&&!started){started=true;await LINES_READY;const d=await gjson(major);NM=d.names;for(const c in ST)if(c!=='3')lay[c]=mk(d,+c)}
   for(const c in lay)if(on&&z>=ST[c].minZ)lay[c].addTo(map);else lay[c].remove();
   if(!on||z<ST[3].minZ||!NM.length){Object.values(minor).forEach(l=>l?.remove?.());return}
   MIX??=await gjson(index);const b=map.getBounds();
@@ -209,23 +222,30 @@ function drawBores(){boreLayer.clearLayers();if(map.getZoom()<11)return;const bb
 // ---------- start-up: sheets, bores and overlays all load in parallel ----------
 async function boot(){IDX=await gjson('data/index.json');const S=IDX.sheets;
  map.fitBounds(L.latLngBounds(S.map(m=>m.bounds).flat()),{padding:[10,10]});legend();
- const sl=L.layerGroup().addTo(map),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;L.imageOverlay(m.hillshade,m.bounds,{pane:'hill',opacity:.5}).addTo(map);
+ const sl=L.layerGroup().addTo(map),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;
   L.rectangle([[s_,w],[n,e]],{color:'#111',weight:1,fill:false,dashArray:'4 4',interactive:false,pane:'loc'}).addTo(sl);
   L.marker([n-0.04,w+0.04],{icon:L.divIcon({className:'lbl',html:esc(m.name),iconSize:null,iconAnchor:[0,0]}),interactive:false}).addTo(lb)}
  const lbz=()=>map.getZoom()>=6?lb.addTo(map):lb.remove();map.on('zoomend',lbz);lbz();   // sheet names only from zoom 6 (whole-extent view stays readable)
- $('#status').textContent=`Loading ${S.length} sheets…`;const sheets=loadSheets(S);
+ const caches_=window.caches;caches_?.keys().then(ks=>ks.filter(k=>k.startsWith('gw-')&&k!=='gw-'+IDX.model_version).forEach(k=>caches_.delete(k))).catch(()=>{});
+ await loadSheets(S,'ov','Coarse map');
  const B_=IDX.blocks,sum=k=>Object.values(B_).reduce((t,b)=>t+b[k],0);
  const tbl=(k,t)=>`<h2>${t}</h2><table><tr><th>Domain</th><th class="n">Bores</th><th class="n">RMSE</th><th class="n">Typical</th></tr>${Object.entries(B_[k].cv_by_domain).map(([d,c])=>`<tr><td>${esc(d)}</td><td class="n">${c.n}</td><td class="n">${c.rmse.toFixed(1)} m</td><td class="n">±${c.medae.toFixed(1)} m</td></tr>`).join('')}<tr><td><b>All</b></td><td class="n">${B_[k].n_bores}</td><td class="n">${B_[k].cv.rmse.toFixed(1)} m</td><td class="n">±${B_[k].cv.medae.toFixed(1)} m</td></tr></table>`;
  $('#about').innerHTML=`<p>Eleven models, blended over about 20 km where they meet: the south-west (Perth to Albany, 9 sheets), the Midwest (Geraldton, Dongara, Hill River), the Midwest east (Ajana, Murgoo, Cue, Yalgoo, Kirkalocka, Perenjori, Ninghan, Moora, Bencubbin), Goldfields north (Jackson, Kalgoorlie and Kurnalpi north to Sandstone, Sir Samuel and Duketon) and Goldfields-Esperance (Southern Cross to Esperance, with Newdegate and Bremer Bay); and, new in v9, six northern models covering 48 sheets from 27°S to Pender, Broome and Dampier: Gascoyne, Murchison–Earaheedy, Pilbara south, Pilbara west (Ashburton), North Pilbara–Canning and Broome–Pender. In the north, ground is GA DEM-H; Carnarvon and Canning Basin bores deeper than 100 m are treated as confined/artesian heads and kept out of the watertable surface. In v10 the Goldfields models also use 722 control points read from GSWA 1:250 000 hydrogeology maps (isopotentials in the Roe and Lefroy palaeochannels on Boorabbin, Kalgoorlie, Kurnalpi and Widgiemooltha, and watertable contours on Ravensthorpe), and the mapped palaeochannels as their own aquifer domain. Since v11 Goldfields north also uses 71 palaeochannel isopotential points from the WRC Leonora, Laverton and Sir Samuel hydrogeology maps, and the Paterson Range sheet uses 26 unconfined-aquifer bores at Havieron from the Telfer-Havieron EPA referral. Since v12 the Gascoyne model treats the coastal limestone and dunes (GSWA 1:500 000 Cenozoic geology unit Q-kt-WA) as their own aquifer domain, and the Shark Bay-Edel sheet runs south to 27.3°S to cover the Zuytdorp coast. Where there is no LiDAR, ground is DEM-H less a constant offset, so m AHD values there are approximate. v6 added WAMEX company drill-hole water levels (measured water depths, and logged strikes only where they make the surface shallower or agree within 5 m; one 100 m cell median), DPIRD Bore Trends latest levels and LWMS/DWMS report bores; WAMEX wet-sample, no-water and dry records are checks only. Watertable elevation at ${sum('n_bores').toLocaleString()} bores (BoM Australian Groundwater Explorer: DWER levels to April 2026, plus DPIRD and Water Corporation monitoring bores; Water Corporation readings carry BoM quality code E, meaning their accuracy is not known, and stick-up is not recorded for these agency bores) is modelled as a per-domain trend on 1 km-smoothed ground plus local topographic position, with kriged residuals (500 m grid), then subtracted from the ground surface (GA 5 m LiDAR where available, otherwise GA 1-second DEM-H corrected to LiDAR). Domains come from DWER WRIMS groundwater resources (DWER-084) and, on the Geraldton sheet, the DWER HB1 aquifer map, whose depth classes also anchor the surface where no bore lies within 4 km. A further ${(IDX.n_text||0).toLocaleString()} undated water-level records were taken from DWER site comments at bores with no measured level ("water level: surface", quoted SWLs; QC as for measured bores) and used in the surface on the coastal plain and basement; on the northern Perth Basin uplands and Midwest basins they follow the shallow-bore rule. Driller notes and log descriptions (water struck, dry holes, first wet interval, flowing/deep bores) are shown as reference records only. Confined/deep heads, nested deeper piezometers and artesian bores are excluded; ${sum('n_shallow').toLocaleString()} shallow (&lt;10 m) bores on the uplands and basement are shown as shallow/perched records instead. "Highest since 2000" adds the kriged difference between each bore's highest level since 2000 and its highest ever level.</p>
  ${tbl('sw','South-west model')}${tbl('mw','Midwest model')}${tbl('me','Midwest east model')}${tbl('gn','Goldfields north model')}${tbl('gf','Goldfields-Esperance model')}${tbl('ga','Gascoyne model')}${tbl('mu','Murchison–Earaheedy model')}${tbl('ps','Pilbara south model')}${tbl('pw','Pilbara west (Ashburton) model')}${tbl('np','North Pilbara–Canning model')}${tbl('npn','Broome–Pender model')}
- <p>The web map shows the model at about 85 m cells for speed; the QGIS package and GeoDesk hold the full 30 m grids. Errors are 10-fold cross-validation of watertable elevation at bores ("typical" = median absolute error). Least reliable: the Hamersley Basin iron-ore ranges (deep, variable water in banded iron formation), mine dewatering areas, the Perth Basin uplands (Dandaragan/Gingin/Arrowsmith and Blackwood plateaus), where the watertable is deep and bores sparse, and the Collie Basin (mine dewatering). Perched water above the regional watertable is common on clay and laterite: pink dots are water logged in WML test holes (job archive) at least 2 m shallower than the model, shown as perched or seasonal water; urban drainage is not modelled. In Perth–Peel, DWER's Perth Groundwater Map is the official reference. Regional screening only: confirm groundwater on site.</p>
+ <p>The map opens on a coarse copy of every sheet (about 340 m cells), then loads rivers, roads, localities and bores, then the full-detail sheets, nearest the view first. Sheets are kept in your browser until the next model version, so later visits open without downloading them again. The hillshade is drawn in the browser from the model ground levels. The web map shows the model at about 85 m cells for speed; the QGIS package and GeoDesk hold the full 30 m grids. Errors are 10-fold cross-validation of watertable elevation at bores ("typical" = median absolute error). Least reliable: the Hamersley Basin iron-ore ranges (deep, variable water in banded iron formation), mine dewatering areas, the Perth Basin uplands (Dandaragan/Gingin/Arrowsmith and Blackwood plateaus), where the watertable is deep and bores sparse, and the Collie Basin (mine dewatering). Perched water above the regional watertable is common on clay and laterite: pink dots are water logged in WML test holes (job archive) at least 2 m shallower than the model, shown as perched or seasonal water; urban drainage is not modelled. In Perth–Peel, DWER's Perth Groundwater Map is the official reference. Regional screening only: confirm groundwater on site.</p>
  <p>Sources: Bureau of Meteorology Australian Groundwater Explorer (NGIS v1.9.0; DWER data); DWER-145, DWER-084, Landgate localities and Landgate Roads (Simplified) LGATE-195 (SLIP); DWER Hydrography Linear (Hierarchy) DWER-031 (SLIP); Department of Water (2017) HB1 Northern Perth Basin; Geoscience Australia DEM-H and 5 m LiDAR DEM (CC BY 4.0).</p>`;
- gjson('data/places.json').then(p=>{$('#places').innerHTML=p.map(x=>`<option value="${esc(x[0])}">`).join('');window._places=p;
-  toggle(L.layerGroup(p.filter(x=>x[3]==='town').map(x=>L.marker([x[1],x[2]],{icon:L.divIcon({className:'lbl',html:esc(x[0]),iconSize:null}),interactive:false}))),'#lLoc',9)});
- gjson('data/localities.geojson').then(g=>toggle(L.geoJSON(g,{pane:'loc',style:{color:'#444',weight:.6,fill:false,opacity:.7},interactive:false}),'#lLoc',10));
+ $('#status').textContent='Loading rivers and roads…';openLines();
+ await Promise.all(['data/hydro_major.json','data/roads_major.json'].map(u=>gjson(u).catch(e=>console.error(e))));
+ $('#status').textContent='Loading localities…';
+ await Promise.all([gjson('data/places.json').then(p=>{$('#places').innerHTML=p.map(x=>`<option value="${esc(x[0])}">`).join('');window._places=p;
+  toggle(L.layerGroup(p.filter(x=>x[3]==='town').map(x=>L.marker([x[1],x[2]],{icon:L.divIcon({className:'lbl',html:esc(x[0]),iconSize:null}),interactive:false}))),'#lLoc',9)}),
+ gjson('data/localities.geojson').then(g=>toggle(L.geoJSON(g,{pane:'loc',style:{color:'#444',weight:.6,fill:false,opacity:.7},interactive:false}),'#lLoc',10))].map(p=>p.catch(e=>console.error(e))));
+ $('#status').textContent='Loading bores…';
  const [parts,nt,wp]=await Promise.all([Promise.all(IDX.bore_files.map(gjson)),IDX.notes_file&&gjson(IDX.notes_file),IDX.wml_perched_file&&gjson(IDX.wml_perched_file)]);
- BR={cols:parts[0].cols,rows:parts.flatMap(p=>p.rows)};NT=nt||null;WP=wp||null;drawBores();if(last)query(last.ll,last.label);if(SHEETS.length===IDX.sheets.length)$('#status').textContent=`${IDX.sheets.length} sheets · ${BR.rows.length.toLocaleString()} bores with levels`;
- await sheets}
+ BR={cols:parts[0].cols,rows:parts.flatMap(p=>p.rows)};NT=nt||null;WP=wp||null;drawBores();if(last)query(last.ll,last.label);
+ const c=map.getCenter(),dist=m=>(((m.sheet[0]+m.sheet[2])/2-c.lng)**2+((m.sheet[1]+m.sheet[3])/2-c.lat)**2);
+ await loadSheets([...S].sort((x,y)=>dist(x)-dist(y)),'full','Full detail');
+ $('#status').textContent=`${S.length} sheets · ${BR.rows.length.toLocaleString()} bores with levels`}
 
 map.on('moveend',drawBores);['#bWT','#bSH','#bNW','#bNT','#bWP'].forEach(s=>$(s).addEventListener('change',drawBores));
 map.on('click',e=>query(e.latlng));
