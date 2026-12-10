@@ -3,9 +3,9 @@
 // and re-packed in the same GW1 format to data/ov/<name>.bin. Adds "ov": {data, nx, ny, px} to each sheet in data/index.json.
 // Usage: node tools/overview.mjs <site dir> [factor=4]
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
-const site = process.argv[2], F = +(process.argv[3] || 4);
+const site = process.argv[2], F = +(process.argv[3] || 4), KEY = F === 4 ? 'ov' : 'ov' + F, DIR = 'data/' + KEY;   // F=8 -> data/ov8, key "ov8" (phones)
 const P = path.join(site, 'data/index.json'), I = JSON.parse(fs.readFileSync(P));
-fs.mkdirSync(path.join(site, 'data/ov'), { recursive: true });
+fs.mkdirSync(path.join(site, DIR), { recursive: true });
 
 function decode(buf, nx, ny) {                       // same as the page's worker decoder
   let b = buf[0] === 0x1f && buf[1] === 0x8b ? zlib.gunzipSync(buf) : buf;
@@ -49,11 +49,11 @@ for (const m of I.sheets) {
   for (let r = 0; r < ony; r++) for (let c = 0; c < onx; c++) {
     const R = Math.min(r * F + h, m.ny - 1), C = Math.min(c * F + h, m.nx - 1), i = R * m.nx + C, j = r * onx + c;
     if (A.nd[i]) continue; B.nd[j] = 0; for (const k of ['dm', 'd2', 'dx', 'g', 'sd', 'fl']) B[k][j] = A[k][i] }
-  const out = encode(B, onx, ony), fn = 'data/ov/' + path.basename(m.data);
+  const out = encode(B, onx, ony), fn = DIR + '/' + path.basename(m.data);
   fs.writeFileSync(path.join(site, fn), out); after += out.length;
   const C = decode(out, onx, ony);                    // round-trip check
   for (let j = 0; j < n; j++) if (C.nd[j] !== B.nd[j] || (!B.nd[j] && (C.dm[j] !== B.dm[j] || C.g[j] !== B.g[j] || C.dx[j] !== B.dx[j] || C.sd[j] !== B.sd[j]))) throw new Error('round trip ' + m.name);
-  m.ov = { data: fn, nx: onx, ny: ony, px: m.px * F };
+  m[KEY] = { data: fn, nx: onx, ny: ony, px: m.px * F };
 }
 fs.writeFileSync(P, JSON.stringify(I));
 console.log(`${I.sheets.length} sheets: full ${(before / 1e6).toFixed(1)} MB, overview ${(after / 1e6).toFixed(1)} MB (1/${F} cells per side, round trip ok)`);

@@ -128,29 +128,33 @@ function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas'
   else{const d=arr[i];let k=0;while(k<10&&d>=BINS[k+1])k++;c=CRGB[k]}
   const j=i*4;px[j]=c[0];px[j+1]=c[1];px[j+2]=c[2];px[j+3]=255}
  cx.putImageData(im,0,0);
- cv.toBlob(b=>{const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov){s.ov.setUrl(u);s.ov.setBounds(L.latLngBounds(m.bounds))}else s.ov=L.imageOverlay(u,m.bounds,{pane:'model',opacity:+$('#op').value}).addTo(map);if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+ cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov){s.ov.setUrl(u);s.ov.setBounds(L.latLngBounds(m.bounds))}else s.ov=L.imageOverlay(u,m.bounds,{pane:'model',opacity:+$('#op').value}).addTo(map);if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
 const renderAll=()=>{legend();SHEETS.forEach(s=>s.dmin&&render(s))};
 const BYNAME={},ovMeta=m=>{const o=m.ov,P=L.CRS.EPSG3857,a=P.unproject(L.point(m.x0,m.y1)),b=P.unproject(L.point(m.x0+o.nx*o.px,m.y1-o.ny*o.px));
  return Object.assign({},m,{nx:o.nx,ny:o.ny,px:o.px,bounds:[[b.lat,a.lng],[a.lat,b.lng]]})};
 function hillshade(s,rgba){const m=s.meta,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(rgba,m.nx,m.ny),0,0);
- cv.toBlob(b=>{const u=URL.createObjectURL(b),old=s.hurl;s.hurl=u;if(s.tier==='ov')s.ovhurl=u;if(s.hov){s.hov.setUrl(u);s.hov.setBounds(L.latLngBounds(m.bounds))}else s.hov=L.imageOverlay(u,m.bounds,{pane:'hill',opacity:.5,interactive:false}).addTo(map);if(old&&old!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+ cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.hurl;s.hurl=u;if(s.tier==='ov')s.ovhurl=u;if(s.hov){s.hov.setUrl(u);s.hov.setBounds(L.latLngBounds(m.bounds))}else s.hov=L.imageOverlay(u,m.bounds,{pane:'hill',opacity:.5,interactive:false}).addTo(map);if(old&&old!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+const SMALL=matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<=4||Math.min(screen.width,screen.height)<700;   // phone / small-memory device
 function loadSheets(list,tier,label){const src=URL.createObjectURL(new Blob([$('#decoder').textContent],{type:'text/javascript'}));
- const q=list.map((m,id)=>({m,id})),pend={},nW=Math.min(4,Math.max(2,(navigator.hardwareConcurrency||4)-1));let done=0;
+ const q=list.map((m,id)=>({m,id})),pend={},nW=SMALL?2:Math.min(4,Math.max(2,(navigator.hardwareConcurrency||4)-1));let done=0;
  return new Promise(ok=>{const next=w=>{const t=q.shift();if(!t){w.terminate();return}pend[t.id]=t.m;const d=tier==='ov'?t.m.ov:t.m,lat=(t.m.sheet[1]+t.m.sheet[3])/2;
    w.postMessage({url:new URL(d.data+'?v='+encodeURIComponent(IDX.model_version),location.href).href,nx:d.nx,ny:d.ny,id:t.id,cs:d.px*Math.cos(lat*Math.PI/180),ver:IDX.model_version})};
   for(let k=0;k<nW;k++){const w=new Worker(src);w.onmessage=({data})=>{const m=pend[data.id];
     if(data.s){const meta=tier==='ov'?ovMeta(m):m;let s=BYNAME[m.name];
      if(s)Object.assign(s,data.s,{meta,tier});else{s=Object.assign({meta,tier},data.s);SHEETS.push(s);BYNAME[m.name]=s}
      if(tier==='ov'){s.ovd=data.s;s.ovmeta=meta}
-     render(s);hillshade(s,data.hill);if(last&&!last.v)query(last.ll,last.label)}else console.error(m.name,data.err);
+     render(s);if(!(SMALL&&tier==='ov'))hillshade(s,data.hill);   // phones: hillshade only on full-detail sheets (saves ~100 MB of decoded images)
+    if(last&&!last.v)query(last.ll,last.label)}else console.error(m.name,data.err);
     $('#status').textContent=++done<list.length?`${label} ${done} of ${list.length}`:`${label} done`;
     if(done===list.length)ok();next(w)};next(w)}})}
-const FULL_BUDGET=60e6;let fullBusy=false,fullAgain=false;   // cells held at full detail (~10 bytes each); farther sheets fall back to the coarse copy
+const FULL_BUDGET=SMALL?7e6:60e6;   // phones: about three sheets at full detail (each ~2.3 M cells at 100 m, ~18 bytes/cell once drawn), so the tab stays well under mobile memory limits
+let fullBusy=false,fullAgain=false;   // cells held at full detail (~10 bytes each); farther sheets fall back to the coarse copy
 function evict(s){if(s.tier!=='full')return;Object.assign(s,s.ovd,{meta:s.ovmeta,tier:'ov'});render(s);const u=s.hurl;s.hurl=s.ovhurl;
- if(s.hov){s.hov.setUrl(s.ovhurl);s.hov.setBounds(L.latLngBounds(s.meta.bounds))}if(u&&u!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(u),2000)}
+ if(s.hov){if(s.ovhurl){s.hov.setUrl(s.ovhurl);s.hov.setBounds(L.latLngBounds(s.meta.bounds))}else{s.hov.remove();s.hov=null}}if(u&&u!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(u),2000)}
 async function ensureFull(){if(fullBusy){fullAgain=true;return}fullBusy=true;
  try{do{fullAgain=false;const B=map.getBounds().pad(0.3),c=map.getCenter(),d=m=>(((m.sheet[0]+m.sheet[2])/2-c.lng)**2+((m.sheet[1]+m.sheet[3])/2-c.lat)**2);
-  const cand=IDX.sheets.filter(m=>B.intersects(L.latLngBounds([m.sheet[1],m.sheet[0]],[m.sheet[3],m.sheet[2]]))).sort((x,y)=>d(x)-d(y));
+  const dpr=Math.min(devicePixelRatio||1,2),onScreen=m=>(map.latLngToContainerPoint([m.sheet[1],m.sheet[2]]).x-map.latLngToContainerPoint([m.sheet[1],m.sheet[0]]).x)*dpr;
+  const cand=IDX.sheets.filter(m=>B.intersects(L.latLngBounds([m.sheet[1],m.sheet[0]],[m.sheet[3],m.sheet[2]]))&&(!m.ov||onScreen(m)>(m.ov4||m.ov).nx*1.25)).sort((x,y)=>d(x)-d(y));   // full detail only once the coarse copy would look blocky on screen
   const want=new Set();let cells=0;for(const m of cand){if(cells+m.nx*m.ny>FULL_BUDGET&&want.size)break;want.add(m.name);cells+=m.nx*m.ny}
   for(const s of SHEETS)if(s.tier==='full'&&!want.has(s.meta.name))evict(s);
   const need=cand.filter(m=>want.has(m.name)&&BYNAME[m.name]?.tier!=='full');
@@ -230,7 +234,7 @@ function drawBores(){boreLayer.clearLayers();if(!boresVisible())return;const bb=
  const tip=(m,f)=>{m.on('mouseover click',function(){if(!this.getTooltip())this.bindTooltip(f()).openTooltip()});return m};
  const show={wt:$('#bWT').checked,sh:$('#bSH').checked,nw:$('#bNW').checked,art:$('#bNW').checked,qc:$('#bNW').checked};
  if(BR){const I=cols(BR);let c=0;const ord={wt:0,sh:1,nw:2,art:2,qc:2};const rows=far?BR.rows.filter(r=>show[r[I.kind]]&&inb(r,I)).sort((a,b)=>ord[a[I.kind]]-ord[b[I.kind]]):BR.rows;
-  for(const r of rows){const k=r[I.kind];if(!show[k]||!inb(r,I))continue;if(thin(r[I.lat],r[I.lon]))continue;if(++c>20000)break;
+  for(const r of rows){const k=r[I.kind];if(!show[k]||!inb(r,I))continue;if(thin(r[I.lat],r[I.lon]))continue;if(++c>(SMALL?6000:20000))break;
   tip(L.circleMarker([r[I.lat],r[I.lon]],{radius:R0,color:'#fff',weight:W0,fillColor:KIND[k][0],fillOpacity:1}),()=>`${esc(r[I.ref])} ${esc(r[I.name])}<br>${r[I.txt]&&r[I.min]===0?'water at surface':r[I.min]+(r[I.max]!==r[I.min]?'–'+r[I.max]:'')+' m BGL'} · ${KIND[k][1]}${r[I.txt]?' (DWER site comment)':''}${r[I.ag]?' ('+esc(r[I.ag])+')':''}`).addTo(boreLayer)}}
  if($('#bWP').checked&&WP){const K=cols(WP);for(const r of WP.rows)if(inb(r,K))L.circleMarker([r[K.lat],r[K.lon]],{radius:5,color:'#fff',weight:1,fillColor:'#ff3fa4',fillOpacity:1}).bindTooltip(`WML ${esc(r[K.job])} ${esc(r[K.hole])}<br>${esc(r[K.name])}<br>Water at ${r[K.depth].toFixed(2)} m${r[K.date]?' · '+esc(r[K.date]):''} · perched / seasonal (model ${r[K.v3].toFixed(1)} m)`).addTo(boreLayer)}
  if($('#bNT').checked&&NT){const J=cols(NT);let n=0;for(const r of NT.rows){if(!inb(r,J))continue;if(thin(r[J.lat],r[J.lon],seenN,2.5))continue;const nd=far?5:8;if(++n>6000)break;const q=NOTE[r[J.code]];
@@ -238,6 +242,7 @@ function drawBores(){boreLayer.clearLayers();if(!boresVisible())return;const bb=
 
 // ---------- start-up: sheets, bores and overlays all load in parallel ----------
 async function boot(){IDX=await gjson('data/index.json');const S=IDX.sheets;
+ if(SMALL)for(const m of S)if(m.ov8){m.ov4=m.ov;m.ov=m.ov8}   // phones: 8x-coarse first view (about a quarter of the memory of the 4x set)
  map.fitBounds(L.latLngBounds(S.map(m=>m.bounds).flat()),{padding:[10,10]});legend();
  const sl=L.layerGroup().addTo(map),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;
   L.rectangle([[s_,w],[n,e]],{color:'#111',weight:1,fill:false,dashArray:'4 4',interactive:false,pane:'loc'}).addTo(sl);
