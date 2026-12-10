@@ -6,73 +6,153 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: an engineer's site-screening instrument, plain and exact
-   IDEA: the field map sheet: one big map, a ruled data column beside it
-   PICTURE: the depth surface itself over hillshade, full height
-   COLOUR and TYPE: white, black, concrete grey planes, safety yellow on the active control; Hanken Grotesk
-   LAYOUT: map left, 400px results column right; below 900px the column stacks under the map */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#eeeeea);--mute:light-dark(#5d5d58,#a9a9a2);--plane:light-dark(#ececea,#262624);--rule:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--ok:#1f7a3a;--mid:#b26b00;--bad:#b3261e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   IDEA: the map is the sheet; a site readout drawn like a bore log, depth increasing downward, groundwater marked with the log's triangle
+   COLOUR: white paper, concrete planes, ink; survey yellow only for the active control and the site pin; water blue for levels on the log
+   TYPE: Hanken Grotesk throughout, tabular figures for every number
+   LAYOUT: one tool bar across the top, map full bleed, site panel 420px on the right; on phones the map fills the screen and the panel is a bottom sheet */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191917);--ink:light-dark(#141413,#efefea);--mute:light-dark(#5c5c57,#a8a8a1);--plane:light-dark(#efeeea,#252523);--rule:light-dark(#d9d8d3,#3a3a37);
+ --acc:#ffe600;--water:light-dark(#1d5fae,#6fa8ff);--ok:#1f7a3a;--mid:#a35f00;--bad:#b3261e;--bar:52px}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
-header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--rule)}
-h1{font-size:20px;font-weight:600;margin:0;line-height:1.15}
-header p{margin:0;color:var(--mute);font-size:13px}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 52px)}
-#map{height:100%;background:light-dark(#dfe7ec,#151c20)}
-aside{overflow-y:auto;border-left:1px solid var(--rule);padding:14px 16px 40px}
-h2{font-size:15px;font-weight:600;margin:18px 0 8px}
-label{font-size:13px;color:var(--mute);display:block;margin:6px 0 3px}
-input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:40px;padding:6px 10px;width:100%}
-button{cursor:pointer;background:var(--plane);font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.seg button{font-size:13px;min-height:44px;padding:4px 2px;font-weight:500}
-.seg button[aria-pressed=true]{background:var(--acc);color:#111;border-color:#111}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chk{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.chk label{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink)}
-.chk input{width:18px;min-height:18px}
-.legend{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px;font-size:12px}
-.legend span{display:flex;align-items:center;gap:4px;padding-right:6px}.legend i{width:14px;height:14px;display:inline-block;border:1px solid rgba(0,0,0,.25)}
-.card{background:var(--plane);border-radius:8px;padding:12px;margin-top:10px}
-.big{font-size:34px;font-weight:700;line-height:1.05}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+/* tool bar */
+.bar{height:var(--bar);display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--rule);background:var(--bg);position:relative;z-index:1001}
+.brand{display:flex;flex-direction:column;line-height:1.1;flex:none}
+.brand b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.brand span{font-size:11px;color:var(--mute)}
+.find{display:flex;flex:1 1 280px;max-width:420px;height:36px;border:1px solid var(--rule);border-radius:18px;background:var(--plane);overflow:hidden}
+.find input{flex:1;border:0;background:none;padding:0 14px;font-size:15px;outline:none}
+.find:focus-within{outline:3px solid var(--acc);outline-offset:1px}
+.find button{border:0;background:none;padding:0 14px;font-weight:600;cursor:pointer}
+#mode{display:flex;gap:2px;padding:3px;border-radius:20px;background:var(--plane);flex:none}
+#mode button{border:0;background:none;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--mute)}
+#mode button[aria-pressed=true]{background:var(--acc);color:#141413;font-weight:600}
+.tool{border:1px solid var(--rule);background:var(--bg);border-radius:18px;height:36px;padding:0 14px;font-size:13px;font-weight:600;cursor:pointer;flex:none}
+.tool[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.spacer{flex:1}
+/* layout */
+.wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100dvh - var(--bar))}
+#map{height:100%;background:light-dark(#e2e8ec,#141b1f)}
+#panel{overflow-y:auto;border-left:1px solid var(--rule);background:var(--bg);overscroll-behavior:contain}
+.grip{display:none}
+.pin{padding:14px 18px 40px}
+/* layers popover */
+#layers{position:absolute;z-index:1002;top:8px;right:432px;width:320px;max-height:calc(100% - 16px);overflow:auto;background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+#layers[hidden]{display:none}
+#layers h3{font-size:13px;font-weight:600;margin:14px 0 6px}#layers h3:first-child{margin-top:0}
+.chk{display:grid;gap:2px}.chk label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer}
+.chk input{width:18px;height:18px;margin:0;accent-color:#141413}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+#op{width:100%}
+/* legend on the map */
+.legendbox{width:max-content;position:absolute;z-index:1000;left:10px;bottom:22px;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:8px 10px 6px;max-width:min(560px,calc(100% - 80px))}
+.legend{display:flex;flex-wrap:wrap;row-gap:4px;font-size:11px;max-width:min(520px,calc(100vw - 90px))}
+.legend span{display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:var(--mute)}
+.legend i{display:block;width:34px;height:10px}
+.legend span{margin-right:0}
+.legend span:first-child i{border-radius:3px 0 0 3px}.legend span:last-child i{border-radius:0 3px 3px 0}
+.cap{font-size:11px;font-weight:600;margin-bottom:5px}
+.legend .sub{flex-basis:100%;font-size:11px}
+.conf .legend i,.sse .legend i{width:12px;height:12px;border-radius:2px}.conf .legend span,.sse .legend span{flex-direction:row;align-items:center;margin-right:10px;color:var(--ink);font-size:12px}
+#status{font-size:12px;color:var(--mute);margin-top:10px}
+/* site readout */
+.empty{padding:40px 4px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.place{font-size:13px;color:var(--mute);margin:0 0 12px}
+.refine{color:var(--water);font-weight:600}
+.read .sub{max-width:16ch}
+.place b{display:block;color:var(--ink);font-size:20px;font-weight:700;line-height:1.2;margin-bottom:2px}
+.read{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}
+.big{font-size:46px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.big small{font-size:20px;font-weight:600;margin-left:2px}
 .sub{color:var(--mute);font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 4px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
-td.n,th.n{text-align:right;white-space:nowrap}
-.verdict{font-weight:700;padding:8px 10px;border-radius:6px;color:#fff;margin:8px 0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px;margin-top:12px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-weight:600}
+.log{display:block}
+.req{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.req label{font-size:12px;color:var(--mute);display:block;margin-bottom:3px}
+.req input{width:100%;height:36px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--bg);font-size:15px}
+.verdict{font-weight:600;padding:10px 12px;border-radius:8px;color:#fff;margin:8px 0;font-size:14px;line-height:1.4}
 .v-ok{background:var(--ok)}.v-mid{background:var(--mid)}.v-bad{background:var(--bad)}
-#status{font-size:12px;color:var(--mute)}
-details{margin-top:16px;font-size:13px}summary{cursor:pointer;font-weight:600}
+.act{display:flex;gap:8px;margin:12px 0 4px}
+.act button{flex:1;height:38px;border:1px solid var(--rule);border-radius:8px;background:var(--plane);font-weight:600;cursor:pointer}
+h2{font-size:15px;font-weight:700;margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--rule)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:12px}
+td.n,th.n{text-align:right;white-space:nowrap}
+details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px}
 .leaflet-container{font:inherit}
+.leaflet-control-zoom{border:1px solid var(--rule)!important;border-radius:10px!important;overflow:hidden}
 .lbl{white-space:nowrap;background:none;border:0;box-shadow:none;font-size:11px;font-weight:600;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff}
-@media(max-width:900px){.wrap{grid-template-columns:1fr;height:auto}#map{height:62vh}aside{border-left:0;border-top:1px solid var(--rule)}}
+@media(max-width:1180px){#mode button{padding:5px 9px}.brand span{display:none}}
+/* phones: full-screen map, floating search, bottom sheet */
+@media(max-width:900px){
+ :root{--bar:0px}
+ .bar{position:absolute;top:0;left:0;right:0;height:auto;border:0;background:none;flex-wrap:wrap;gap:8px;padding:10px 10px 0;pointer-events:none}
+ .bar>*{pointer-events:auto}
+ .brand{display:none}
+ .find{order:1;flex:1 1 0;max-width:none;height:44px;border-radius:22px;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.18);border-color:transparent}
+ .tool{order:2;height:44px;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.18);border-color:transparent}
+ #mode{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+ #mode button{padding:7px 12px;font-size:13px}
+ .spacer{display:none}
+ .wrap{display:block;height:100dvh}
+ #map{position:absolute;inset:0}
+ #panel{position:absolute;left:0;right:0;bottom:0;z-index:1003;border:0;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.2);height:132px;transition:height .25s ease}
+ #panel.open{height:62dvh}
+ .grip{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;position:sticky;top:0;background:var(--bg);z-index:1}
+ .grip::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--rule);margin:0 auto}
+ .pin{padding:0 16px 40px}
+ .empty{padding:4px 0}
+ .empty b{font-size:16px}
+ .legendbox{bottom:144px;left:8px;padding:6px 8px 4px}
+ .legend i{width:26px}
+ #layers{top:auto;bottom:0;left:0;right:0;width:auto;max-height:80dvh;border-radius:16px 16px 0 0;z-index:1004}
+ .leaflet-control-zoom{display:none}
+}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
 </style></head><body>
-<header><h1>WA groundwater screening map</h1><p>WML regional depth-to-watertable model v17 · all of Western Australia, 168 sheets (v15–v17 use shallow salinity and monitoring piezometers in valley floors, e.g. Katanning) · BoM/DWER bore levels to April 2026, DPIRD and Water Corporation levels, WAMEX company drill-hole levels (now including the Ajana–Duketon sheets) and LWMS/DWMS bores and WML site-log test holes (shown without job details)</p></header>
+<div class="bar">
+  <div class="brand"><b>WA groundwater screening</b><span id="status">Loading…</span></div>
+  <form class="find" role="search" onsubmit="return false"><input id="q" list="places" placeholder="Search a town, lat lon, or MGA50 E N" autocomplete="off" aria-label="Find a site"><button id="go" type="submit">Find</button></form>
+  <datalist id="places"></datalist>
+  <div id="mode" role="group" aria-label="Map layer">
+    <button data-m="dmin" aria-pressed="true">Highest</button><button data-m="d2000" aria-pressed="false">Since 2000</button><button data-m="dmax" aria-pressed="false">Lowest</button><button data-m="conf" aria-pressed="false">Confidence</button><button data-m="sse" aria-pressed="false">SSE screen</button>
+  </div>
+  <span class="spacer"></span>
+  <button class="tool" id="layersBtn" aria-expanded="false" aria-controls="layers">Layers</button>
+</div>
 <div class="wrap">
 <div id="map" role="application" aria-label="Map"></div>
-<aside>
-  <label for="q">Find a site: locality, lat, lon or MGA50 E N</label>
-  <div class="row" style="grid-template-columns:1fr auto"><input id="q" list="places" placeholder="e.g. Donnybrook or 403090 6280780" autocomplete="off"><button id="go" style="width:auto">Go</button></div>
-  <datalist id="places"></datalist>
-  <h2>Map layer</h2>
-  <div class="seg" id="mode">
-    <button data-m="dmin" aria-pressed="true">Highest recorded</button><button data-m="d2000" aria-pressed="false">Highest since 2000</button><button data-m="dmax" aria-pressed="false">Lowest recorded</button><button data-m="conf" aria-pressed="false">Confidence</button><button data-m="sse" aria-pressed="false">SSE screen</button>
+<div class="legendbox" id="legendbox"><div class="cap" id="legcap"></div><div id="legend" class="legend"></div></div>
+<div id="layers" hidden>
+  <h3>On the map</h3>
+  <div class="chk">
+    <label><input type="checkbox" id="bWT" checked><span class="sw" style="background:#111"></span> Watertable bores</label>
+    <label><input type="checkbox" id="bSH" checked><span class="sw" style="background:#d01c8b"></span> Shallow / perched records</label>
+    <label><input type="checkbox" id="bNW"><span class="sw" style="background:#8c8c8c"></span> Deep / confined heads</label>
+    <label><input type="checkbox" id="bNT" checked><span class="sw" style="background:#1f78b4;border-radius:1px;transform:rotate(45deg)"></span> Driller notes and logs</label>
+    <label><input type="checkbox" id="bWP" checked><span class="sw" style="background:#ff3fa4"></span> WML test holes</label>
+    <label><input type="checkbox" id="lLoc" checked> Localities</label>
+    <label><input type="checkbox" id="lRd" checked> Roads</label>
+    <label><input type="checkbox" id="lHy"><span class="sw" style="background:#00d5ff;height:3px;border-radius:1px"></span> Watercourses</label>
   </div>
-  <div id="legend" class="legend"></div>
-  <div class="row" style="margin-top:8px">
-    <div><label for="base">Base of LAA / footing (m below ground)</label><input id="base" type="number" min="0" step="0.1" value="0.5"></div>
-    <div><label for="sep">Required separation to groundwater (m)</label><input id="sep" type="number" min="0" step="0.1" value="1.5"></div>
+  <h3><label for="op">Depth layer opacity</label></h3>
+  <input id="op" type="range" min="0" max="1" step="0.05" value="0.75">
+</div>
+<aside id="panel" aria-label="Site details"><button class="grip" id="grip" aria-label="Show or hide site details"></button><div class="pin">
+  <div id="out"><div class="empty"><b>Pick a site</b>Tap the map or search a town or coordinates to see the modelled groundwater depth, the SSE check and the records nearby.</div></div>
+  <div class="req" id="reqbox">
+    <div><label for="base">Base of LAA or footing (m below ground)</label><input id="base" type="number" min="0" step="0.1" value="0.5" inputmode="decimal"></div>
+    <div><label for="sep">Required separation to groundwater (m)</label><input id="sep" type="number" min="0" step="0.1" value="1.5" inputmode="decimal"></div>
   </div>
-  <p class="sub" style="margin:4px 0 0">Set these to your design criterion (system type, PWG 2025 / AS/NZS 1547). The SSE screen compares their sum with the highest groundwater level and the model error.</p>
-  <label for="op">Layer opacity</label><input id="op" type="range" min="0" max="1" step="0.05" value="0.75" style="min-height:24px;padding:0">
-  <div class="chk" style="margin-top:8px">
-    <label><input type="checkbox" id="bWT" checked> Watertable bores</label><label><input type="checkbox" id="bSH" checked> Shallow / perched records</label>
-    <label><input type="checkbox" id="bNW"> Deep / confined heads</label><label><input type="checkbox" id="bNT" checked> Driller notes &amp; logs</label><label><input type="checkbox" id="bWP" checked> <i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3fa4"></i> WML test holes</label><label><input type="checkbox" id="lLoc" checked> Localities</label><label><input type="checkbox" id="lRd" checked> Roads</label><label><input type="checkbox" id="lHy"> <i style="display:inline-block;width:12px;height:2px;background:#00d5ff;vertical-align:middle"></i> Watercourses</label>
-  </div>
-  <div id="status">Loading…</div>
-  <div id="out"><div class="card"><div class="sub">Click the map or search to query a site.</div></div></div>
-  <details><summary>Method, accuracy and sources</summary><div id="about"></div></details>
-</aside></div>
+  <p class="sub" style="margin:0">Set these to your design criterion (system type, PWG 2025 / AS/NZS 1547). The SSE check compares their sum with the highest groundwater level and the model error.</p>
+  <div id="near"></div>
+  <details><summary>Method, accuracy and sources</summary><p class="sub" id="hdr">WML regional depth-to-watertable model v17 · all of Western Australia, 168 sheets (v15–v17 use shallow salinity and monitoring piezometers in valley floors, e.g. Katanning) · BoM/DWER bore levels to April 2026, DPIRD and Water Corporation levels, WAMEX company drill-hole levels (now including the Ajana–Duketon sheets) and LWMS/DWMS bores and WML site-log test holes (shown without job details)</p><div id="about"></div></details>
+</div></aside>
+</div>
 <script src="leaflet.js"></script><script src="proj4.js"></script>
 <script id="decoder" type="text/js-worker">
 // Fetch, gunzip and decode one packed sheet (tools/pack_sheets.py): mask + MED-predicted, zigzag byte planes.
@@ -115,8 +195,8 @@ for(const [p,z] of [['hill',250],['model',300],['roads',340],['hydro',345],['loc
 const BLK=k=>IDX?.blocks[k]||{domains:{},cv_by_domain:{},cv:{rmse:5,medae:2}}, domName=(d,k)=>BLK(k).domains[d]||'';
 const err=(d,k)=>{const b=BLK(k),c=b.cv_by_domain[domName(d,k)]||b.cv;return{rmse:c.rmse,medae:c.medae}};
 const req=()=>Math.max(0,(+$('#base').value||0)+(+$('#sep').value||0));
-const legend=()=>{const it=mode==='conf'?Object.values(CONF):mode==='sse'?Object.values(SSEC):LAB.map((t,i)=>[COL[i],t]);
- $('#legend').innerHTML=it.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')+`<span class="sub">${mode==='sse'?`required ${req().toFixed(1)} m, highest recorded level`:mode==='conf'?'':'m below ground'}</span>`};
+const legend=()=>{$('#legendbox').className='legendbox '+(mode==='conf'?'conf':mode==='sse'?'sse':'');const it=mode==='conf'?Object.values(CONF):mode==='sse'?Object.values(SSEC):LAB.map((t,i)=>[COL[i],i===LAB.length-1?t:t.split('–')[0]]);
+ $('#legend').innerHTML=it.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');$('#legcap').textContent=mode==='sse'?`SSE check: required ${req().toFixed(1)} m against the highest recorded level`:mode==='conf'?'Model confidence':`Depth to ${mode==='dmax'?'lowest recorded':mode==='d2000'?'highest groundwater since 2000':'highest recorded groundwater'}, m below ground`};
 
 // ---------- model sheets: decoded in worker threads, all loaded, rendered as each arrives ----------
 function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;
@@ -143,8 +223,8 @@ function loadSheets(list,tier,label){const src=URL.createObjectURL(new Blob([$('
     if(data.s){const meta=tier==='ov'?ovMeta(m):m;let s=BYNAME[m.name];
      if(s)Object.assign(s,data.s,{meta,tier});else{s=Object.assign({meta,tier},data.s);SHEETS.push(s);BYNAME[m.name]=s}
      if(tier==='ov'){s.ovd=data.s;s.ovmeta=meta}
-     render(s);if(!(SMALL&&tier==='ov'))hillshade(s,data.hill);   // phones: hillshade only on full-detail sheets (saves ~100 MB of decoded images)
-    if(last&&!last.v)query(last.ll,last.label)}else console.error(m.name,data.err);
+     render(s);if(!(SMALL&&tier==='ov'))hillshade(s,data.hill);if(last&&(!last.v||(tier==='full'&&last.v.sheet===m.name)))query(last.ll,last.label);   // phones: hillshade only on full-detail sheets (saves ~100 MB of decoded images)
+    }else console.error(m.name,data.err);
     $('#status').textContent=++done<list.length?`${label} ${done} of ${list.length}`:`${label} done`;
     if(done===list.length)ok();next(w)};next(w)}})}
 const FULL_BUDGET=SMALL?7e6:60e6;   // phones: about three sheets at full detail (each ~2.3 M cells at 100 m, ~18 bytes/cell once drawn), so the tab stays well under mobile memory limits
@@ -170,9 +250,32 @@ const hav=(a,b,c,d)=>{const t=Math.PI/180;return 6371000*Math.hypot((c-a)*t,(d-b
 function near(T,lat,lon,dmax,f=()=>null){if(!T)return[];const I=cols(T),dl=dmax/9e4,out=[];
  for(const r of T.rows){if(Math.abs(r[I.lat]-lat)>dl||Math.abs(r[I.lon]-lon)>dl*1.25)continue;const d=hav(lat,lon,r[I.lat],r[I.lon]);if(d<=dmax)out.push({r,d,I,eq:f(r,I)})}
  return out.sort((a,b)=>a.d-b.d)}
-function query(ll,label){if(marker)marker.setLatLng(ll);else marker=L.circleMarker(ll,{radius:8,color:'#111',weight:3,fillColor:'#ffe600',fillOpacity:1}).addTo(map);
+// site readout drawn as a bore log: depth down the page, groundwater marked with the log's triangle
+function logSVG(v,rq,e,shal){const W=132,H=250,T=22,B=14,X=30,CW=30,m=e.medae;
+ let D=Math.max(v.dmax,rq,v.dmin+m,shal??0,2)*1.18;const st=[1,2,5,10,20,50,100].find(s=>D/s<=6)||200;D=Math.ceil(D/st)*st;
+ const y=d=>T+(Math.min(d,D)/D)*(H-T-B),xr=X+CW,c=getComputedStyle(document.body),water=c.getPropertyValue('--water').trim()||'#1d5fae';
+ const tri=(d,fill)=>`<path d="M${xr+4} ${y(d)-6}h10l-5 7z" fill="${fill?water:'var(--bg)'}" stroke="${water}" stroke-width="1.4"/>`;
+ let lab=[[v.dmin,`${v.dmin.toFixed(1)} highest`,'var(--ink)',700],[v.d2000,`${v.d2000.toFixed(1)} since 2000`,'var(--mute)',500],[v.dmax,`${v.dmax.toFixed(1)} lowest`,'var(--mute)',500],[rq,`${rq.toFixed(1)} required`,'var(--ink)',600]].sort((a,b)=>a[0]-b[0]);
+ let py=-99;lab=lab.map(l=>{let yy=Math.max(y(l[0])+4,py+12);py=yy;return [...l,yy]});
+ let s=`<svg class="log" viewBox="0 0 ${W+70} ${H}" width="${W+70}" height="${H}" role="img" aria-label="Depth log: highest ${v.dmin.toFixed(1)} m, required ${rq.toFixed(1)} m">`;
+ for(let d=0;d<=D+1e-6;d+=st)s+=`<line x1="${X-4}" x2="${X}" y1="${y(d)}" y2="${y(d)}" stroke="var(--mute)"/><text x="${X-7}" y="${y(d)+4}" font-size="10" text-anchor="end" fill="var(--mute)">${d}</text>`;
+ s+=`<rect x="${X}" y="${T}" width="${CW}" height="${y(v.dmin)-T}" fill="var(--plane)"/><rect x="${X}" y="${y(v.dmin)}" width="${CW}" height="${H-B-y(v.dmin)}" fill="${water}" opacity=".28"/>`;
+ s+=`<rect x="${X}" y="${y(Math.max(0,v.dmin-m))}" width="${CW}" height="${y(v.dmin+m)-y(Math.max(0,v.dmin-m))}" fill="${water}" opacity=".22"/>`;
+ s+=`<rect x="${X}" y="${T}" width="${CW}" height="${H-B-T}" fill="none" stroke="var(--rule)"/>`;
+ for(let i=0;i<6;i++)s+=`<line x1="${X+i*6}" y1="${T}" x2="${X+i*6-6}" y2="${T-6}" stroke="var(--mute)"/>`;
+ s+=`<line x1="${X-6}" x2="${xr+6}" y1="${T}" y2="${T}" stroke="var(--ink)" stroke-width="2"/><text x="${X}" y="${T-9}" font-size="10" fill="var(--mute)" dx="34">ground</text>`;
+ s+=`<line x1="${X-4}" x2="${xr+4}" y1="${y(rq)}" y2="${y(rq)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+ s+=`<line x1="${X}" x2="${xr}" y1="${y(v.dmin)}" y2="${y(v.dmin)}" stroke="${water}" stroke-width="2"/>`+tri(v.dmin,1)+tri(v.dmax,0);
+ if(Math.abs(v.d2000-v.dmin)>.05)s+=`<line x1="${X}" x2="${xr}" y1="${y(v.d2000)}" y2="${y(v.d2000)}" stroke="${water}" stroke-dasharray="2 2"/>`;
+ if(shal!=null)s+=`<circle cx="${X+CW/2}" cy="${y(shal)}" r="3.5" fill="#ff3fa4" stroke="#fff"/>`;
+ for(const [,txt,col,wt,yy] of lab)s+=`<text x="${xr+20}" y="${yy}" font-size="11" font-weight="${wt}" fill="${col}">${txt}</text>`;
+ return s+`<text x="${X-7}" y="${H-2}" font-size="10" text-anchor="end" fill="var(--mute)">m</text></svg>`}
+const rescueReq=()=>{const r=$('#reqbox');if(r&&$('#out').contains(r))$('#out').after(r)};   // the requirement inputs live inside the readout; keep them when it is redrawn
+const isPhone=()=>matchMedia('(max-width:900px)').matches,openPanel=()=>{if(!isPhone())return;const P=$('#panel'),was=P.classList.contains('open');P.classList.add('open');   // phones: keep the picked site visible above the sheet
+ if(marker)setTimeout(()=>{const y=map.latLngToContainerPoint(marker.getLatLng()).y,top=innerHeight*.38;if(y>top-20)map.panBy([0,y-top*.6])},450)};
+function query(ll,label){rescueReq();if(marker)marker.setLatLng(ll);else marker=L.circleMarker(ll,{radius:8,color:'#111',weight:3,fillColor:'#ffe600',fillOpacity:1}).addTo(map);
  const v=sample(ll),[E,N]=proj4('WGS84','MGA50',[ll.lng,ll.lat]);last={ll,label};
- if(!v){$('#out').innerHTML=`<div class="card"><b>${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</b><div class="sub">${SHEETS.length<IDX.sheets.length?'Sheet still loading…':'Outside the model (sea, or outside the mapped sheets).'}</div></div>`;return}
+ openPanel();if(!v){$('#out').innerHTML=`<div class="empty"><b>${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</b>${SHEETS.length<IDX.sheets.length?'This sheet is still loading. Try again in a moment.':'Outside the model: sea, or outside the mapped sheets.'}</div>`;$('#near').innerHTML='';return}
  const e=err(v.dom,v.block),rq=req(),g=v.ground;
  const nb=near(BR,ll.lat,ll.lng,2000,(r,I)=>r[I.kind]==='wt'&&r[I.ground]!=null?Math.max(0,g-(r[I.ground]-r[I.min])):null);
  const nn=near(NT,ll.lat,ll.lng,1000,(r,I)=>r[I.code]==='S'&&r[I.ground]!=null&&r[I.depth]!=null?Math.max(0,g-(r[I.ground]-r[I.depth])):null);
@@ -190,16 +293,20 @@ function query(ll,label){if(marker)marker.setLatLng(ll);else marker=L.circleMark
  const notes=nn.slice(0,8).map(({r,d,eq,I})=>{const c=r[I.code];return tr([`<i style="display:inline-block;width:9px;height:9px;background:${NOTE[c][0]}"></i> ${esc(NOTE[c][1])}<div class="sub">${esc(r[I.ref])} ${esc(r[I.name])}${r[I.year]?' · '+esc(r[I.year]):''} · ${r[I.src]==='C'?'DWER site comment':'NGIS log'}: “${esc(r[I.text])}”</div>`,`${Math.round(d)} m`,
   `${c==='A'?'flowing':r[I.depth]==null?'–':c==='W'?esc(r[I.rec]):r[I.depth].toFixed(1)+' m'}${r[I.rec]&&c!=='W'&&c!=='A'?`<div class="sub">${esc(r[I.rec])}</div>`:''}`,eq==null?'–':eq.toFixed(1)+' m'])});
  const sec=(t,n,rows,body)=>`<h2>${t} (${n})</h2>${n?body:`<p class="sub">${rows}</p>`}`;
- $('#out').innerHTML=`<div class="card"><div class="sub">${label?esc(label)+' · ':''}${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · MGA50 ${E.toFixed(0)} E ${N.toFixed(0)} N · ${esc(v.sheet)} sheet</div>
-  <div class="big">${v.dmin.toFixed(1)} m</div><div class="sub">depth to highest recorded groundwater (model)</div>
-  <table style="margin-top:8px">${[['Highest since 2000',v.d2000.toFixed(1)+' m'],['Lowest recorded',v.dmax.toFixed(1)+' m'],['Watertable (highest)',(g-v.dmin).toFixed(1)+' m AHD'],[`Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})`,g.toFixed(1)+' m AHD'],
-   ['Aquifer domain',esc(domName(v.dom,v.block))],['Model error in this domain',`±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE`],['Confidence',CONF[v.conf]?.[1]||''],...(v.sd!=null?[['Kriging SD',v.sd.toFixed(1)+' m']]:[]),
-   ['Shallowest nearby record (adjusted)',shal==null?'none within 1 km':shal.toFixed(1)+' m']].map(tr).join('')}</table>
+ const place=label?esc(label):`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+ $('#out').innerHTML=`<p class="place"><b>${place}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA50 ${E.toFixed(0)} E ${N.toFixed(0)} N · ${esc(v.sheet)} sheet</p>
+  <div class="read"><div><div class="big">${v.dmin.toFixed(1)}<small>m</small></div><div class="sub">to the highest recorded groundwater</div><div class="sub">±${e.medae.toFixed(1)} m typical model error</div>${BYNAME[v.sheet]?.tier==='ov'?'<div class="sub refine">Coarse preview, sharpening…</div>':''}</div>
+   ${logSVG(v,rq,e,shal)}</div>
+  <dl class="kv"><dt>Highest since 2000</dt><dd>${v.d2000.toFixed(1)} m</dd><dt>Lowest recorded</dt><dd>${v.dmax.toFixed(1)} m</dd><dt>Shallowest record within 1 km</dt><dd>${shal==null?'none':shal.toFixed(1)+' m'}</dd></dl>
+  <div id="reqslot"></div>
   <div class="verdict ${ver[0]}">${ver[1]}</div>${shal!=null&&shal<rq?`<div class="verdict v-bad">A record within 1 km implies water at about ${shal.toFixed(1)} m at this site (adjusted for ground level), shallower than ${rq.toFixed(1)} m.</div>`:''}
-  <button id="copy">Copy summary for report</button></div>
-  ${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level converted to this site's ground level: site ground − (bore ground − level). Shallow/perched records are local and are not converted."))}
+  <dl class="kv"><dt>Watertable (highest)</dt><dd>${(g-v.dmin).toFixed(1)} m AHD</dd><dt>Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})</dt><dd>${g.toFixed(1)} m AHD</dd><dt>Aquifer domain</dt><dd>${esc(domName(v.dom,v.block))}</dd>
+   <dt>Model error in this domain</dt><dd>±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE</dd><dt>Confidence</dt><dd>${CONF[v.conf]?.[1]||''}</dd>${v.sd!=null?`<dt>Kriging SD</dt><dd>${v.sd.toFixed(1)} m</dd>`:''}</dl>
+  <div class="act"><button id="copy">Copy summary for report</button></div>`;
+ $('#near').innerHTML=`${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level converted to this site's ground level: site ground − (bore ground − level). Shallow/perched records are local and are not converted."))}
   ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m counts as the shallowest nearby record. Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
-  ${sec('Driller notes &amp; logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, converted to this site's ground level. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
+  ${sec('Driller notes and logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, converted to this site's ground level. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
+ $('#reqslot').replaceWith($('#reqbox'));
  Object.assign(last,{E,N,v,e,shal,nb,nn});
  $('#copy').onclick=()=>{const t=summary(last);navigator.clipboard.writeText(t).then(()=>{$('#copy').textContent='Copied'},()=>{$('#copy').textContent='Copy blocked: select text below';$('#out').insertAdjacentHTML('beforeend',`<pre style="white-space:pre-wrap;font-size:12px">${esc(t)}</pre>`)})}}
 function summary({v,e,E,N,nb,nn,shal}){
@@ -258,7 +365,7 @@ async function boot(){IDX=await gjson('data/index.json');const S=IDX.sheets;
  if(SMALL)for(const m of S)if(m.ov8){m.ov4=m.ov;m.ov=m.ov8}   // phones: 8x-coarse first view (about a quarter of the memory of the 4x set)
  map.fitBounds(L.latLngBounds(S.map(m=>m.bounds).flat()),{padding:[10,10]});legend();
  const sl=L.layerGroup().addTo(map),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;
-  L.rectangle([[s_,w],[n,e]],{color:'#111',weight:1,fill:false,dashArray:'4 4',interactive:false,pane:'loc'}).addTo(sl);
+  L.rectangle([[s_,w],[n,e]],{color:'#3c3c3a',weight:.8,opacity:.45,fill:false,dashArray:'3 4',interactive:false,pane:'loc'}).addTo(sl);
   L.marker([n-0.04,w+0.04],{icon:L.divIcon({className:'lbl',html:esc(m.name),iconSize:null,iconAnchor:[0,0]}),interactive:false}).addTo(lb)}
  const lbz=()=>map.getZoom()>=6?lb.addTo(map):lb.remove();map.on('zoomend',lbz);lbz();   // sheet names only from zoom 6 (whole-extent view stays readable)
  const caches_=window.caches;caches_?.keys().then(ks=>ks.filter(k=>k.startsWith('gw-')&&k!=='gw-'+IDX.model_version).forEach(k=>caches_.delete(k))).catch(()=>{});
@@ -283,8 +390,15 @@ function go(){const t=$('#q').value.trim();if(!t)return;const nums=t.match(/-?\d
   if(Math.abs(a)>1000&&Math.abs(b)>1000){if(a>b)[a,b]=[b,a];const [lo,la]=proj4('MGA50','WGS84',[a,b]);ll=L.latLng(la,lo)}else{if(Math.abs(a)>90)[a,b]=[b,a];ll=L.latLng(a,b)}
   map.setView(ll,Math.max(map.getZoom(),13));query(ll,t);return}
  const lt=t.toLowerCase(),p=P.find(x=>x[0].toLowerCase()===lt)||P.find(x=>x[0].toLowerCase().startsWith(lt));
- if(p){const ll=L.latLng(p[1],p[2]);map.setView(ll,13);query(ll,p[0])}else $('#status').textContent='Not found: try a locality name, lat lon, or MGA50 easting northing'}
-$('#go').addEventListener('click',go);$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+ if(p){const ll=L.latLng(p[1],p[2]);map.setView(ll,13);query(ll,p[0])}else{openPanel();rescueReq();$('#out').innerHTML=`<div class="empty"><b>No match for “${esc(t)}”</b>Try a town or locality name, latitude and longitude (-33.69 117.55), or MGA50 easting and northing (553600 6272600).</div>`;$('#near').innerHTML=''}}
+$('#go').addEventListener('click',go);$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();$('#q').blur()}});
+map.zoomControl.setPosition('bottomright');
+const lb=$('#layersBtn'),ly=$('#layers'),setLy=o=>{ly.hidden=!o;lb.setAttribute('aria-expanded',o)};
+lb.addEventListener('click',e=>{e.stopPropagation();setLy(ly.hidden)});
+document.addEventListener('click',e=>{if(!ly.hidden&&!ly.contains(e.target))setLy(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setLy(false)});
+$('#grip').addEventListener('click',()=>$('#panel').classList.toggle('open'));
+map.on('dragstart',()=>{if(isPhone())$('#panel').classList.remove('open')});
 boot().catch(e=>{$('#status').textContent='Load error: '+e.message});
 }
 </script></body></html>
