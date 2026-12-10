@@ -47,7 +47,7 @@ details{margin-top:16px;font-size:13px}summary{cursor:pointer;font-weight:600}
 .lbl{white-space:nowrap;background:none;border:0;box-shadow:none;font-size:11px;font-weight:600;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff}
 @media(max-width:900px){.wrap{grid-template-columns:1fr;height:auto}#map{height:62vh}aside{border-left:0;border-top:1px solid var(--rule)}}
 </style></head><body>
-<header><h1>WA groundwater screening map</h1><p>WML regional depth-to-watertable model v16 · all of Western Australia, 168 sheets (v15–v16 use shallow wheatbelt salinity piezometers, e.g. Katanning) · BoM/DWER bore levels to April 2026, DPIRD and Water Corporation levels, WAMEX company drill-hole levels (now including the Ajana–Duketon sheets) and LWMS/DWMS bores (WML site-log holes are not shown in this public version; WML perched / seasonal water records are)</p></header>
+<header><h1>WA groundwater screening map</h1><p>WML regional depth-to-watertable model v16 · all of Western Australia, 168 sheets (v15–v16 use shallow wheatbelt salinity piezometers, e.g. Katanning) · BoM/DWER bore levels to April 2026, DPIRD and Water Corporation levels, WAMEX company drill-hole levels (now including the Ajana–Duketon sheets) and LWMS/DWMS bores and WML site-log test holes (shown without job details)</p></header>
 <div class="wrap">
 <div id="map" role="application" aria-label="Map"></div>
 <aside>
@@ -67,7 +67,7 @@ details{margin-top:16px;font-size:13px}summary{cursor:pointer;font-weight:600}
   <label for="op">Layer opacity</label><input id="op" type="range" min="0" max="1" step="0.05" value="0.75" style="min-height:24px;padding:0">
   <div class="chk" style="margin-top:8px">
     <label><input type="checkbox" id="bWT" checked> Watertable bores</label><label><input type="checkbox" id="bSH" checked> Shallow / perched records</label>
-    <label><input type="checkbox" id="bNW"> Deep / confined heads</label><label><input type="checkbox" id="bNT" checked> Driller notes &amp; logs</label><label><input type="checkbox" id="bWP" checked> <i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3fa4"></i> WML perched / seasonal water</label><label><input type="checkbox" id="lLoc" checked> Localities</label><label><input type="checkbox" id="lRd" checked> Roads</label><label><input type="checkbox" id="lHy"> <i style="display:inline-block;width:12px;height:2px;background:#00d5ff;vertical-align:middle"></i> Watercourses</label>
+    <label><input type="checkbox" id="bNW"> Deep / confined heads</label><label><input type="checkbox" id="bNT" checked> Driller notes &amp; logs</label><label><input type="checkbox" id="bWP" checked> <i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3fa4"></i> WML test holes</label><label><input type="checkbox" id="lLoc" checked> Localities</label><label><input type="checkbox" id="lRd" checked> Roads</label><label><input type="checkbox" id="lHy"> <i style="display:inline-block;width:12px;height:2px;background:#00d5ff;vertical-align:middle"></i> Watercourses</label>
   </div>
   <div id="status">Loading…</div>
   <div id="out"><div class="card"><div class="sub">Click the map or search to query a site.</div></div></div>
@@ -178,7 +178,7 @@ function query(ll,label){if(marker)marker.setLatLng(ll);else marker=L.circleMark
  const nn=near(NT,ll.lat,ll.lng,1000,(r,I)=>r[I.code]==='S'&&r[I.ground]!=null&&r[I.depth]!=null?Math.max(0,g-(r[I.ground]-r[I.depth])):null);
  const wp=near(WP,ll.lat,ll.lng,1000);
  const cand=[...nb.filter(x=>x.r[x.I.kind]==='wt'?x.d<=1000&&x.eq!=null:x.r[x.I.kind]==='sh'&&x.d<=250).map(x=>x.r[x.I.kind]==='sh'?x.r[x.I.min]:x.eq),
-  ...nn.filter(x=>x.eq!=null).map(x=>x.eq),...wp.filter(x=>x.d<=250).map(x=>x.r[x.I.depth])],shal=cand.length?Math.min(...cand):null;
+  ...nn.filter(x=>x.eq!=null).map(x=>x.eq),...wp.filter(x=>x.d<=250&&x.r[x.I.k]==='w'&&x.r[x.I.depth]!=null).map(x=>x.r[x.I.depth])],shal=cand.length?Math.min(...cand):null;
  const ver=v.dmin>=rq+e.medae?['v-ok',`Meets ${rq.toFixed(1)} m: highest groundwater is modelled ${(v.dmin-rq).toFixed(1)} m below the requirement (typical model error ±${e.medae.toFixed(1)} m).`]:
   v.dmin>=rq?['v-mid',`Marginal: modelled highest groundwater meets ${rq.toFixed(1)} m by only ${(v.dmin-rq).toFixed(1)} m, inside the typical model error (±${e.medae.toFixed(1)} m). Confirm on site.`]:
   ['v-bad',`Does not meet ${rq.toFixed(1)} m: highest groundwater is modelled at ${v.dmin.toFixed(1)} m. Expect groundwater within the required separation.`];
@@ -186,7 +186,7 @@ function query(ll,label){if(marker)marker.setLatLng(ll);else marker=L.circleMark
  const bores=nb.slice(0,10).map(({r,d,eq,I})=>{const k=r[I.kind],lv=r[I.min]===r[I.max]?r[I.min]:`${r[I.min]}–${r[I.max]}`,yr=r[I.first]&&r[I.first]!=='1900'?(r[I.first]===r[I.last]?r[I.first]:`${r[I.first]}–${r[I.last]}`):'undated';
   return tr([`${dot(KIND[k][0])} ${esc(r[I.ref])}<div class="sub">${esc(r[I.name])}${r[I.cls]?' · '+esc(r[I.cls]):''}${r[I.txt]?' · from DWER site comment':''}${r[I.ag]?' · '+esc(r[I.ag]):''}</div>`,`${Math.round(d)} m`,
    `${r[I.txt]&&r[I.min]===0?'surface':esc(lv)+' m'}<div class="sub">${esc(yr)}${r[I.n]>1?' · '+r[I.n]+' rdgs':''}</div>`,eq==null?(k==='sh'?'local':'–'):eq.toFixed(1)+' m'])});
- const wps=wp.slice(0,8).map(({r,d,I})=>tr([`${dot('#ff3fa4')} ${esc(r[I.job])} ${esc(r[I.hole])}<div class="sub">${esc(r[I.name])}${r[I.date]?' · '+esc(r[I.date]):''}${r[I.final]!=null?' · hole to '+r[I.final]+' m':''}</div>`,`${Math.round(d)} m`,`${r[I.depth].toFixed(2)} m`,`${r[I.v3].toFixed(1)} m`]));
+ const wps=wp.slice(0,8).map(({r,d,I})=>tr([`${dot(WMLK[r[I.k]][0])} WML test hole<div class="sub">${esc(WMLK[r[I.k]][1])}${r[I.final]!=null?' · hole to '+r[I.final]+' m':''}</div>`,`${Math.round(d)} m`,r[I.k]==='w'&&r[I.depth]!=null?`${r[I.depth].toFixed(2)} m`:r[I.k]==='d'?'dry':'–',r[I.model]!=null?`${r[I.model].toFixed(1)} m`:'–']));
  const notes=nn.slice(0,8).map(({r,d,eq,I})=>{const c=r[I.code];return tr([`<i style="display:inline-block;width:9px;height:9px;background:${NOTE[c][0]}"></i> ${esc(NOTE[c][1])}<div class="sub">${esc(r[I.ref])} ${esc(r[I.name])}${r[I.year]?' · '+esc(r[I.year]):''} · ${r[I.src]==='C'?'DWER site comment':'NGIS log'}: “${esc(r[I.text])}”</div>`,`${Math.round(d)} m`,
   `${c==='A'?'flowing':r[I.depth]==null?'–':c==='W'?esc(r[I.rec]):r[I.depth].toFixed(1)+' m'}${r[I.rec]&&c!=='W'&&c!=='A'?`<div class="sub">${esc(r[I.rec])}</div>`:''}`,eq==null?'–':eq.toFixed(1)+' m'])});
  const sec=(t,n,rows,body)=>`<h2>${t} (${n})</h2>${n?body:`<p class="sub">${rows}</p>`}`;
@@ -198,7 +198,7 @@ function query(ll,label){if(marker)marker.setLatLng(ll);else marker=L.circleMark
   <div class="verdict ${ver[0]}">${ver[1]}</div>${shal!=null&&shal<rq?`<div class="verdict v-bad">A record within 1 km implies water at about ${shal.toFixed(1)} m at this site (adjusted for ground level), shallower than ${rq.toFixed(1)} m.</div>`:''}
   <button id="copy">Copy summary for report</button></div>
   ${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level converted to this site's ground level: site ground − (bore ground − level). Shallow/perched records are local and are not converted."))}
-  ${sec('WML perched / seasonal water within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'Water logged in WML test holes at least 2 m shallower than the regional model. Treated as perched or seasonal water above the regional watertable; within 250 m it counts as the shallowest nearby record.'))}
+  ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m counts as the shallowest nearby record. Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
   ${sec('Driller notes &amp; logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, converted to this site's ground level. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
  Object.assign(last,{E,N,v,e,shal,nb,nn});
  $('#copy').onclick=()=>{const t=summary(last);navigator.clipboard.writeText(t).then(()=>{$('#copy').textContent='Copied'},()=>{$('#copy').textContent='Copy blocked: select text below';$('#out').insertAdjacentHTML('beforeend',`<pre style="white-space:pre-wrap;font-size:12px">${esc(t)}</pre>`)})}}
@@ -228,15 +228,18 @@ lines('#lRd','roads','data/roads_major.json','data/roads_minor_index.json',{1:{c
 lines('#lHy','hydro','data/hydro_major.json','data/hydro_minor_index.json',{1:{color:'#00d5ff',weight:1.92,minZ:7},2:{color:'#00d5ff',weight:1.12,minZ:9},3:{color:'#00d5ff',weight:.72,minZ:11},4:{color:'#6b5fb0',weight:1.28,minZ:7,dash:'6 4',t:' (palaeodrainage)'}},.5,(n,r,st)=>(n||st.t)&&(n||'Watercourse')+(st.t||''),true);
 const boreLayer=L.layerGroup().addTo(map);
 function boresVisible(){const b=map.getBounds();return map.getZoom()>=11||(b.getEast()-b.getWest())*(b.getNorth()-b.getSouth())<=16}   // dots from about a 10-sheet view (1:250k sheet = 1.5 x 1 degree)
+const WMLK={w:['#ff3fa4','water logged'],s:['#ffa8d6','wet soil only'],d:['#ffffff','no groundwater encountered'],u:['#9a9a9a','water not recorded on log']};
+const wmlTxt=(r,K)=>{const k=r[K.k],f=r[K.final]!=null?' (hole to '+r[K.final]+' m)':'';return k==='w'?(r[K.depth]!=null?'water at '+r[K.depth].toFixed(2)+' m':'water logged')+f:k==='s'?'wet soil'+(r[K.depth]!=null?' from '+r[K.depth].toFixed(1)+' m':'')+f:k==='d'?'no groundwater'+(r[K.final]!=null?' to '+r[K.final]+' m':''):'water not recorded'+f};
 function drawBores(){boreLayer.clearLayers();if(!boresVisible())return;const bb=map.getBounds().pad(.1),inb=(r,I)=>bb.contains([r[I.lat],r[I.lon]]);
- const z=map.getZoom(),far=z<11,R0=far?(z<9?2.5:3):4,W0=far?.75:1,cell=far?(z<9?5:4):0,seen=new Set(),seenN=new Set();   // zoomed out: smaller dots, one per few-pixel cell so dense areas stay readable and fast
+ const z=map.getZoom(),far=z<11,R0=far?(z<9?2.5:3):4,W0=far?.75:1,cell=far?(z<9?5:4):0,seen=new Set(),seenN=new Set(),seenW=new Set();   // zoomed out: smaller dots, one per few-pixel cell so dense areas stay readable and fast
  const thin=(la,lo,S=seen,f=1)=>{if(!cell)return false;const q=map.latLngToContainerPoint([la,lo]),k=Math.floor(q.x/cell/f)+'_'+Math.floor(q.y/cell/f);if(S.has(k))return true;S.add(k);return false};
  const tip=(m,f)=>{m.on('mouseover click',function(){if(!this.getTooltip())this.bindTooltip(f()).openTooltip()});return m};
  const show={wt:$('#bWT').checked,sh:$('#bSH').checked,nw:$('#bNW').checked,art:$('#bNW').checked,qc:$('#bNW').checked};
  if(BR){const I=cols(BR);let c=0;const ord={wt:0,sh:1,nw:2,art:2,qc:2};const rows=far?BR.rows.filter(r=>show[r[I.kind]]&&inb(r,I)).sort((a,b)=>ord[a[I.kind]]-ord[b[I.kind]]):BR.rows;
   for(const r of rows){const k=r[I.kind];if(!show[k]||!inb(r,I))continue;if(thin(r[I.lat],r[I.lon]))continue;if(++c>(SMALL?6000:20000))break;
   tip(L.circleMarker([r[I.lat],r[I.lon]],{radius:R0,color:'#fff',weight:W0,fillColor:KIND[k][0],fillOpacity:1}),()=>`${esc(r[I.ref])} ${esc(r[I.name])}<br>${r[I.txt]&&r[I.min]===0?'water at surface':r[I.min]+(r[I.max]!==r[I.min]?'–'+r[I.max]:'')+' m BGL'} · ${KIND[k][1]}${r[I.txt]?' (DWER site comment)':''}${r[I.ag]?' ('+esc(r[I.ag])+')':''}`).addTo(boreLayer)}}
- if($('#bWP').checked&&WP){const K=cols(WP);for(const r of WP.rows)if(inb(r,K))L.circleMarker([r[K.lat],r[K.lon]],{radius:5,color:'#fff',weight:1,fillColor:'#ff3fa4',fillOpacity:1}).bindTooltip(`WML ${esc(r[K.job])} ${esc(r[K.hole])}<br>${esc(r[K.name])}<br>Water at ${r[K.depth].toFixed(2)} m${r[K.date]?' · '+esc(r[K.date]):''} · perched / seasonal (model ${r[K.v3].toFixed(1)} m)`).addTo(boreLayer)}
+ if($('#bWP').checked&&WP){const K=cols(WP);for(const r of WP.rows){if(!inb(r,K)||thin(r[K.lat],r[K.lon],seenW))continue;const k=r[K.k],w=WMLK[k];
+  tip(L.circleMarker([r[K.lat],r[K.lon]],{radius:far?R0:5,color:k==='d'?'#ff3fa4':'#fff',weight:k==='d'?1.5:1,fillColor:w[0],fillOpacity:1}),()=>`WML test hole · ${wmlTxt(r,K)}${r[K.model]!=null?'<br>Model highest: '+r[K.model].toFixed(1)+' m':''}`).addTo(boreLayer)}}
  if($('#bNT').checked&&NT){const J=cols(NT);let n=0;for(const r of NT.rows){if(!inb(r,J))continue;if(thin(r[J.lat],r[J.lon],seenN,2.5))continue;const nd=far?5:8;if(++n>6000)break;const q=NOTE[r[J.code]];
   L.marker([r[J.lat],r[J.lon]],{icon:L.divIcon({className:'',html:`<i style="display:block;width:${nd}px;height:${nd}px;background:${q[0]};border:1px solid #fff;transform:rotate(45deg)"></i>`,iconSize:[nd+2,nd+2]})}).bindTooltip(`${esc(r[J.ref])} ${esc(r[J.name])}<br>${esc(q[1])}${r[J.depth]!=null&&r[J.code]!=='A'?': '+r[J.depth].toFixed(1)+' m':''}<br><span style="font-size:11px">“${esc(r[J.text].slice(0,140))}”</span>`).addTo(boreLayer)}}}
 
