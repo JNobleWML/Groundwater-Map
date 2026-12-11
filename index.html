@@ -93,8 +93,6 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 .seg{display:grid;gap:2px}.seg label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer}.seg input{width:18px;height:18px;margin:0;accent-color:#141413}
 .act{flex-wrap:wrap}.act button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /* report view */
-#report{position:fixed;inset:0;z-index:3000;background:#e9e8e4;overflow:auto}
-#report[hidden]{display:none}
 .rp-bar{position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#141413;color:#fff;flex-wrap:wrap}
 .rp-bar b{font-size:14px;margin-right:auto}
 .rp-bar button{height:36px;border-radius:18px;border:1px solid #fff3;background:#fff1;color:#fff;padding:0 14px;font-size:13px;font-weight:600;cursor:pointer}
@@ -118,8 +116,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 .rp .small{font-size:8.5pt;color:#55554f}
 @media(max-width:700px){.rp{padding:8mm 6mm}.rp .two{grid-template-columns:1fr}}
 @media print{@page{size:A4;margin:14mm}
- body{overflow:visible;background:#fff}body>*:not(#report){display:none!important}
- #report{position:static;background:#fff;overflow:visible}.rp-bar{display:none}
+ body{background:#fff!important}.rp-bar{display:none}
  .rp{width:auto;margin:0;padding:0;box-shadow:none}.rp figure,.rp table,.rp .two{break-inside:avoid}}
 
 /* phones: full-screen map, floating search, bottom sheet */
@@ -198,7 +195,6 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
   <details><summary>Method, accuracy and sources</summary><p class="sub" id="hdr">WML regional depth-to-watertable model v17 · all of Western Australia, 168 sheets (v15–v17 use shallow salinity and monitoring piezometers in valley floors, e.g. Katanning) · BoM/DWER bore levels to April 2026, DPIRD and Water Corporation levels, WAMEX company drill-hole levels (now including the Ajana–Duketon sheets) and LWMS/DWMS bores and WML site-log test holes (shown without job details)</p><div id="about"></div></details>
 </div></aside>
 </div>
-<div id="report" hidden role="dialog" aria-label="Site report"><div class="rp-bar"><b>Site report</b><button id="rpWord" class="pri">Copy for Word</button><button id="rpPng">Download figure</button><button id="rpPrint">Print or save PDF</button><button id="rpClose">Close</button></div><article class="rp" id="rp"></article></div>
 <script src="leaflet.js"></script><script src="proj4.js"></script>
 <script id="decoder" type="text/js-worker">
 // Fetch, gunzip and decode one packed sheet (tools/pack_sheets.py): mask + MED-predicted, zigzag byte planes.
@@ -262,15 +258,40 @@ function bleed(px,m,K){const P=L.CRS.EPSG3857,[w,s,e,n]=m.sheet,nx=m.nx,ny=m.ny,
  for(let r=r1+1;r<=Math.min(ny-1,r1+K);r++)for(let c=0;c<nx;c++)if(!px[(r*nx+c)*4+3])cp(r*nx+c,(r-1)*nx+c);
  for(let r=r0-1;r>=Math.max(0,r0-K);r--)for(let c=0;c<nx;c++)if(!px[(r*nx+c)*4+3])cp(r*nx+c,(r+1)*nx+c);return px}
 const bleedK=s=>s.tier==='full'?2:4;
+// ---- coastline: model and hillshade panes are clipped to the land outline (data/land.json: Landgate 250k coast less GA estuaries and tidal river reaches),
+// and each image's colours are carried a few cells into its no-data margin, so the visible edge follows the coast and rivers instead of the cell steps
+const CLIP=typeof CSS!=='undefined'&&CSS.supports&&(CSS.supports('clip-path','path("M0 0L1 0L1 1Z")')||CSS.supports('-webkit-clip-path','path("M0 0L1 0L1 1Z")'));
+function dilate(px,nx,ny,K){if(!CLIP)return px;const n=nx*ny,a=i=>px[i*4+3],mk=new Uint8Array(n);let f=[];
+ for(let i=0;i<n;i++){if(a(i))continue;const x=i%nx;if((x>0&&a(i-1))||(x<nx-1&&a(i+1))||(i>=nx&&a(i-nx))||(i<n-nx&&a(i+nx))){f.push(i);mk[i]=1}}
+ for(let k=0;k<K&&f.length;k++){const src=f.map(i=>{const x=i%nx;return x>0&&a(i-1)?i-1:x<nx-1&&a(i+1)?i+1:i>=nx&&a(i-nx)?i-nx:i<n-nx&&a(i+nx)?i+nx:-1});
+  f.forEach((i,t)=>{const j=src[t];if(j>=0){px[i*4]=px[j*4];px[i*4+1]=px[j*4+1];px[i*4+2]=px[j*4+2];px[i*4+3]=255}});
+  const nf=[];for(const i of f){const x=i%nx;for(const j of [x>0?i-1:-1,x<nx-1?i+1:-1,i>=nx?i-nx:-1,i<n-nx?i+nx:-1])if(j>=0&&!mk[j]&&!a(j)){mk[j]=1;nf.push(j)}}f=nf}
+ return px}
+const dilK=s=>s.tier==='full'?4:2;
+let LAND=null;
+async function loadLand(){if(!CLIP)return;try{const j=await gjson('data/land.json?v='+encodeURIComponent(CVER())),R=6378137,D=Math.PI/180;
+ LAND=j.rings.map(a=>{const n=(a.length-4)/2,X=new Float64Array(n),Y=new Float64Array(n);let x=a[4],y=a[5];
+  for(let i=0;i<n;i++){if(i){x+=a[4+2*i];y+=a[5+2*i]}X[i]=R*x/1e5*D;Y[i]=R*Math.log(Math.tan(Math.PI/4+y/1e5*D/2))}
+  return{b:[a[0]/1e5,a[1]/1e5,a[2]/1e5,a[3]/1e5],X,Y}});clipPanes()}catch(e){console.warn('land outline',e)}}
+function landPath(ax,bx,ay,by,box){let d='';const[x0,y0,x1,y1]=box,cl=(v,a,b)=>v<a?a:v>b?b:v;   // vertices clamped to the padded box, then thinned to ~0.7 px
+ for(const r of LAND){const[w,s_,e,n_]=r.b,ll0=box.ll;if(e<ll0[0]||w>ll0[2]||n_<ll0[1]||s_>ll0[3])continue;let lx=1e9,ly=1e9,m=0,seg='';
+  const RX=r.X,RY=r.Y;for(let i=0;i<RX.length;i++){const x=cl(RX[i]*ax+bx,x0,x1),y=cl(RY[i]*ay+by,y0,y1);if(m&&Math.abs(x-lx)<.7&&Math.abs(y-ly)<.7)continue;seg+=(m?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);lx=x;ly=y;m++}
+  if(m>=3)d+=seg+'Z'}return d}
+function clipPanes(){if(!LAND)return;const S=256*2**map.getZoom(),k=.5/(Math.PI*6378137),o=map.getPixelOrigin(),pb=map.getPixelBounds(),w=pb.max.x-pb.min.x,h=pb.max.y-pb.min.y,
+  vb=map.getBounds().pad(1.2),box=[pb.min.x-o.x-w,pb.min.y-o.y-h,pb.max.x-o.x+w,pb.max.y-o.y+h];box.ll=[vb.getWest(),vb.getSouth(),vb.getEast(),vb.getNorth()];
+ const d=landPath(k*S,.5*S-o.x,-k*S,.5*S-o.y,box),v=d?`path(evenodd,'${d}')`:'polygon(0 0,0 0,0 0)';
+ for(const p of ['model','hill']){const st=map.getPane(p).style;st.clipPath=v;st.webkitClipPath=v}}
+const unclip=()=>{if(LAND)for(const p of ['model','hill']){const st=map.getPane(p).style;st.clipPath=st.webkitClipPath='none'}};
+map.on('zoomstart',unclip);map.on('zoomend moveend viewreset resize',clipPanes);
 function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;
  const cx=cv.getContext('2d'),px=new Uint8ClampedArray(n*4),R10=req()*10,arr=s[mode==='d2000'||mode==='dmax'?mode:'dmin'];
  const sse=[SSEC.ok,SSEC.mid,SSEC.bad].map(x=>hex(x[0])),conf=[0,1,2,3].map(k=>hex(CONF[k]?.[0]||'#ffffff')),E10=Array.from({length:32},(_,d)=>err(d,m.block).medae*10);
  for(let i=0;i<n;i++){const v=s.dmin[i];if(v===65535)continue;let c;
-  if(mode==='conf')c=conf[s.flags[i]&3];
+  if(mode==='conf'){const q=s.flags[i]&3;if(!q)continue;c=conf[q]}   // class 0 (no confidence set: sheet-edge margin cells) left empty so the neighbouring sheet shows, instead of drawing white lines
   else if(mode==='sse'){const e=E10[s.flags[i]>>4];c=sse[v>=R10+e?0:v>=R10?1:2]}
   else{const d=arr[i];let k=0;while(k<10&&d>=BINS[k+1])k++;c=CRGB[k]}
   const j=i*4;px[j]=c[0];px[j+1]=c[1];px[j+2]=c[2];px[j+3]=255}
- cx.putImageData(new ImageData(bleed(px,m,bleedK(s)),m.nx,m.ny),0,0);const PB=L.latLngBounds(m.bounds);
+ cx.putImageData(new ImageData(dilate(bleed(px,m,bleedK(s)),m.nx,m.ny,dilK(s)),m.nx,m.ny),0,0);const PB=L.latLngBounds(m.bounds);
  cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov){s.ov.setUrl(u);s.ov.setBounds(PB)}else{s.ov=L.imageOverlay(u,PB,{pane:'model'});if(nearView(m.bounds))s.ov.addTo(map);queueMicrotask(cull)}if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
 const nearView=(b)=>map.getBounds().pad(0.5).intersects(b);
 function cull(){const V=map.getBounds().pad(0.5),mpp=40075016.7/256/2**map.getZoom();for(const s of SHEETS){const on=V.intersects(L.latLngBounds(s.meta.bounds));for(const o of [s.ov,s.hov])if(o){if(on&&!map.hasLayer(o))o.addTo(map);else if(!on&&map.hasLayer(o))o.remove();
@@ -279,7 +300,7 @@ map.on('moveend',cull);
 const renderAll=()=>{legend();SHEETS.forEach(s=>s.dmin&&render(s))};
 const BYNAME={},ovMeta=(m,o=m.ov)=>{P=L.CRS.EPSG3857,a=P.unproject(L.point(m.x0,m.y1)),b=P.unproject(L.point(m.x0+o.nx*o.px,m.y1-o.ny*o.px));
  return Object.assign({},m,{nx:o.nx,ny:o.ny,px:o.px,bounds:[[b.lat,a.lng],[a.lat,b.lng]]})};
-function hillshade(s,rgba){const m=s.meta,cv=document.createElement('canvas'),PB=L.latLngBounds(m.bounds);cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(bleed(rgba,m,bleedK(s)),m.nx,m.ny),0,0);
+function hillshade(s,rgba){const m=s.meta,cv=document.createElement('canvas'),PB=L.latLngBounds(m.bounds);cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(dilate(bleed(rgba,m,bleedK(s)),m.nx,m.ny,dilK(s)),m.nx,m.ny),0,0);
  cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.hurl;s.hurl=u;if(s.tier==='ov')s.ovhurl=u;if(s.hov){s.hov.setUrl(u);s.hov.setBounds(PB)}else{s.hov=L.imageOverlay(u,PB,{pane:'hill',interactive:false});if(nearView(m.bounds))s.hov.addTo(map);queueMicrotask(cull)}if(old&&old!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
 const CVER=()=>IDX.model_version+(IDX.cache_rev?'-r'+IDX.cache_rev:'');   // device cache key: bump cache_rev in index.json when data files change within a model version
 const SMALL=matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<=4||Math.min(screen.width,screen.height)<700;   // phone / small-memory device
@@ -416,12 +437,15 @@ async function siteFigure(ll){const S=2,W=900*S,MW=840*S,MH=560*S,X0=30*S,Y0=16*
  // model raster: 50 m samples, smoothed to the figure
  const nx=121,ny=81,G=new Float32Array(nx*ny).fill(NaN);
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const v=sample(P.unproject(L.point(o.x-hx+i*2*hx/(nx-1),o.y+hy-j*2*hy/(ny-1))));if(v)G[j*nx+i]=v.dmin}
+ for(let it=0;it<5;it++){const G2=G.slice();for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=j*nx+i;if(!isNaN(G[q]))continue;let sm_=0,c_=0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a>=0&&a<nx&&b>=0&&b<ny&&!isNaN(G[b*nx+a])){sm_+=G[b*nx+a];c_++}}if(c_)G2[q]=sm_/c_}G.set(G2)}   // carry values 250 m past the model edge; the coastline mask below sets the real edge
  // values interpolated bilinearly onto a 4x finer grid before classing, so class edges follow the surface instead of the 100 m cells
  const U=4,ux=(nx-1)*U,uy=(ny-1)*U,sm=document.createElement('canvas');sm.width=ux;sm.height=uy;const sx=sm.getContext('2d'),im=sx.createImageData(ux,uy);
  for(let y=0;y<uy;y++){const fy=y/U,j=Math.min(ny-2,fy|0),ty=fy-j;for(let x=0;x<ux;x++){const fx=x/U,i=Math.min(nx-2,fx|0),tx=fx-i,a=G[j*nx+i],b_=G[j*nx+i+1],c_=G[(j+1)*nx+i],d_=G[(j+1)*nx+i+1];
   let v=(a*(1-tx)+b_*tx)*(1-ty)+(c_*(1-tx)+d_*tx)*ty;if(isNaN(v))v=[[a,(1-tx)*(1-ty)],[b_,tx*(1-ty)],[c_,(1-tx)*ty],[d_,tx*ty]].filter(q=>!isNaN(q[0])).sort((p_,q)=>q[1]-p_[1])[0]?.[0]??NaN;
   const p=(y*ux+x)*4;let col=[223,232,238];if(!isNaN(v)){let k_=0;while(k_<10&&v*10>=BINS[k_+1])k_++;col=CRGB[k_]}im.data[p]=col[0];im.data[p+1]=col[1];im.data[p+2]=col[2];im.data[p+3]=255}}
  sx.putImageData(im,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.globalAlpha=.88;c.drawImage(sm,X0,Y0,MW,MH);c.globalAlpha=1;sm.width=sm.height=0;
+ if(LAND){const box=[X0,Y0,X0+MW,Y0+MH];box.ll=[B.getWest(),B.getSouth(),B.getEast(),B.getNorth()];
+  const d=landPath(sc,X0-(o.x-hx)*sc,-sc,Y0+(o.y+hy)*sc,box);c.save();const pth=new Path2D(`M${X0} ${Y0}H${X0+MW}V${Y0+MH}H${X0}Z`+d);c.fillStyle='#dfe8ee';c.fill(pth,'evenodd');c.restore()}
  c.save();c.beginPath();c.rect(X0,Y0,MW,MH);c.clip();
  const draw=(ls,styl)=>{for(const [cls,pts] of ls){const st=styl[cls];if(!st)continue;c.strokeStyle=st[0];c.lineWidth=st[1]*S;c.setLineDash(st[2]?st[2].map(x=>x*S):[]);c.beginPath();pts.forEach((q,i)=>{const [x,y]=toXY(L.latLng(q[0],q[1]));i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}c.setLineDash([])};
  const [hy_,rd]=await Promise.all([linesIn('data/hydro_major.json','data/hydro_minor_index.json',B),linesIn('data/roads_major.json','data/roads_minor_index.json',B)]);
@@ -454,33 +478,40 @@ async function logPNG(v,rq,e,shal){let s=logSVG(v,rq,e,shal).replace(/var\(--ink
  s=s.replace(/<path d="([^"]+)" fill="([^"]+)" stroke="([^"]+)"/g,(m,d,f,st)=>`<path d="${d}" fill="${f.replace(/^\s*$/,'#fff')}" stroke="${RPC.water}"`).replace(/\$\{water\}/g,RPC.water);
  const img=new Image(),u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=u});
  const K=3,cv=document.createElement('canvas');cv.width=wv*K;cv.height=hv*K;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);return{url:cv.toDataURL('image/png'),w:wv,h:hv}}
-function reportText(L_){const{v,e,E,N,nb,nbe,loc,rq}=L_,b=+$('#base').value||0,s=+$('#sep').value||0,conf=(CONF[v.conf]?.[1]||'').replace(/\s*\(.*\)/,'').toLowerCase(),cdist={1:'more than 5 km',2:'2 to 5 km',3:'less than 2 km'}[v.conf];
- let t=`The WML regional groundwater model (${IDX.model_version||''}) estimates the highest recorded groundwater level at the site at about ${v.dmin.toFixed(1)} m below ground level (${(v.ground-v.dmin).toFixed(1)} m AHD), ${v.d2000.toFixed(1)} m when only levels recorded since 2000 are considered, and ${v.dmax.toFixed(1)} m at the lowest recorded level. The site is in the ${domName(v.dom,v.block)} aquifer domain, where the model's typical error is ±${e.medae.toFixed(1)} m (cross-validation RMSE ${e.rmse.toFixed(1)} m), and confidence is ${conf}, with the nearest bore record ${cdist} away.`;
+function reportText(L_){const{v,e,nb,nbe,loc,rq}=L_,conf=(CONF[v.conf]?.[1]||'').replace(/\s*\(.*\)/,'').toLowerCase(),cdist={1:'more than 5 km',2:'2 to 5 km',3:'less than 2 km'}[v.conf];
+ let t=`Based on the regional groundwater model, the highest recorded groundwater level at the site is about ${v.dmin.toFixed(1)} m below ground level (${(v.ground-v.dmin).toFixed(1)} m AHD).`;
+ if(nbe&&nbe.q<v.dmin-0.5)t+=` Water levels at ${nbe.n>1?`${nbe.n} bores`:'one bore'} within 1 km imply groundwater ${nbe.q<0.05?'near the ground surface, shallower than the model estimate':`about ${(v.dmin-nbe.q).toFixed(1)} m shallower than the model estimate`}.`;
  const w=nb.find(x=>x.r[x.I.kind]==='wt');if(w){const{r,I}=w;t+=` The nearest watertable bore, ${r[I.ref]}${r[I.name]&&r[I.name]!==r[I.ref]?' ('+r[I.name]+')':''}, is ${Math.round(w.d)} m from the site and recorded groundwater ${r[I.min]===r[I.max]?`at ${r[I.min]} m`:`between ${r[I.min]} and ${r[I.max]} m`} below its ground level${r[I.first]&&r[I.first]!=='1900'?` (${r[I.first]===r[I.last]?r[I.first]:r[I.first]+' to '+r[I.last]})`:''}.`}
- if(nbe&&nbe.q<v.dmin-0.5)t+=` Water levels at ${nbe.n>1?`${nbe.n} bores`:'one bore'} within 1 km, carried to the site along the model's shape, imply groundwater ${nbe.q<0.05?'near the ground surface':'at about '+nbe.q.toFixed(1)+' m'}${nbe.n>1?` (lower quartile; range ${nbe.lo.toFixed(1)} to ${nbe.hi.toFixed(1)} m)`:''}, shallower than the model estimate.`;
  if(loc)t+=` Within 250 m, ${loc.what} at ${loc.d.toFixed(1)} m${loc.what.startsWith('a WML')?'':' below ground'}; this may be perched or seasonal water.`;
- const d=v.dmin-rq;t+=` For a base of land application area or footing at ${b.toFixed(1)} m and a required separation of ${s.toFixed(1)} m (${rq.toFixed(1)} m in total), the modelled highest groundwater ${d>=e.medae?`is about ${d.toFixed(1)} m deeper than required, outside the typical model error`:d>=0?`meets the requirement by only ${d.toFixed(1)} m, within the typical model error, so groundwater should be confirmed on site`:`is about ${(-d).toFixed(1)} m shallower than required, so groundwater is likely within the required separation`}.`;
+ t+=` The site is in the ${domName(v.dom,v.block)} aquifer domain, where the model's typical error is ±${e.medae.toFixed(1)} m (cross-validation RMSE ${e.rmse.toFixed(1)} m); confidence is ${conf}, with the nearest bore record ${cdist} away.`;
+ const d=v.dmin-rq;t+=` For a land application area, the required separation ${d>=0?`is met by ${d.toFixed(1)} m${d<e.medae?', which is within the typical model error, so groundwater should be confirmed on site':''}`:`is not met by ${(-d).toFixed(1)} m`}.`;
  return t+` These are regional screening estimates and should be confirmed by site investigation, preferably with groundwater observations in late winter or spring.`}
-let RP=null,RPN=0;
-async function openReport(){if(!last?.v)return;const my=++RPN;const R=$('#report'),A=$('#rp');R.hidden=false;A.innerHTML='<p class="small">Loading full-detail model around the site…</p>';
+function rpShell(){const st=$('style').textContent,css=st.slice(st.indexOf('/* report view */'),st.indexOf('/* phones'));
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Site report</title>
+ <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--acc:#ffe600}body{margin:0;background:#e9e8e4;font-family:"Hanken Grotesk",Arial,sans-serif}${css}</style></head>
+ <body><div class="rp-bar"><b>Site report</b><button id="rpWord" class="pri">Copy for Word</button><button id="rpPng">Download figure</button><button id="rpPrint">Print or save PDF</button><button id="rpClose">Close</button></div><article class="rp" id="rp"><p class="small">Loading full-detail model around the site…</p></article></body></html>`}
+async function openReport(){if(!last?.v)return;
+ const W=window.open('','_blank');if(!W){alert('The site report opens in a new tab. Allow pop-ups for this site and try again.');return}   // opened inside the click so pop-up blockers allow it
+ W.document.open();W.document.write(rpShell());W.document.close();const A=W.document.getElementById('rp'),R={get hidden(){return W.closed}};
+ W.document.getElementById('rpClose').onclick=()=>W.close();W.document.getElementById('rpPrint').onclick=()=>W.print();
  // the report always uses the full-detail sheets, never the coarse preview
  const ll0=last.ll,lab=last.label;if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull();
  const k0=1/Math.cos(ll0.lat*Math.PI/180),P0=L.CRS.EPSG3857.project(ll0),FB=L.latLngBounds(L.CRS.EPSG3857.unproject(L.point(P0.x-3000*k0,P0.y-2000*k0)),L.CRS.EPSG3857.unproject(L.point(P0.x+3000*k0,P0.y+2000*k0)));
  const need=IDX.sheets.filter(m=>L.latLngBounds(m.bounds).intersects(FB)).map(m=>m.name);let full=false;
- for(const t0=Date.now();Date.now()-t0<120000;){if(need.every(n=>BYNAME[n]?.tier==='full')){full=true;break}if(R.hidden||my!==RPN)return;await new Promise(r=>setTimeout(r,400))}
+ for(const t0=Date.now();Date.now()-t0<120000;){if(need.every(n=>BYNAME[n]?.tier==='full')){full=true;break}if(R.hidden)return;await new Promise(r=>setTimeout(r,400))}
  query(ll0,lab);const L_=last,{v,e,E,N,nb,shal,rq}=L_;if(!v)return;A.innerHTML='<p class="small">Preparing the figure…</p>';
- const fig=await siteFigure(L_.ll),figURL=fig.toDataURL('image/png'),lg=await logPNG(v,rq,e,shal);fig.width=fig.height=0;if(my!==RPN||R.hidden)return;
+ const fig=await siteFigure(L_.ll),figURL=fig.toDataURL('image/png'),lg=await logPNG(v,rq,e,shal);fig.width=fig.height=0;if(R.hidden)return;
  const date=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'}),site=L_.label||`${L_.ll.lat.toFixed(5)}, ${L_.ll.lng.toFixed(5)}`,g=v.ground;
  const conf=(CONF[v.conf]?.[1]||''),b=+$('#base').value||0,s=+$('#sep').value||0,d=v.dmin-rq,vc=d>=e.medae?['#1f7a3a','Meets the required separation, outside the typical model error']:d>=0?['#a35f00','Marginal: meets the requirement within the typical model error; confirm on site']:['#b3261e','Does not meet the required separation; groundwater likely within it'];
  const rows=[];for(const x of nb.slice(0,6)){const{r,I}=x,kk=r[I.kind];rows.push([esc(r[I.ref])+(r[I.name]&&r[I.name]!==r[I.ref]?`<br><span class="small">${esc(r[I.name])}</span>`:''),esc(r[I.ag]||'BoM NGIS / DWER')+(kk==='sh'?' (shallow or perched)':''),Math.round(x.d),(r[I.min]===r[I.max]?r[I.min]:r[I.min]+' to '+r[I.max]),r[I.first]&&r[I.first]!=='1900'?(r[I.first]===r[I.last]?r[I.first]:r[I.first]+'–'+r[I.last]):'undated'])}
  for(const x of near(WP,L_.ll.lat,L_.ll.lng,1000).filter(x=>x.r[x.I.k]==='w'||x.r[x.I.k]==='d').slice(0,4)){const{r,I}=x;rows.push(['WML test hole','WML site log',Math.round(x.d),r[I.k]==='w'&&r[I.depth]!=null?r[I.depth].toFixed(2):`dry to ${r[I.final]??'–'}`,'–'])}
  rows.sort((a,b2)=>a[2]-b2[2]);
- RP={site,date,figURL,lg,text:reportText(L_)};
+ const RP={site,date,figURL,lg,text:reportText(L_)};
  const tr=(c,h)=>`<tr>${c.map((x,i)=>`<${h?'th':'td'}${i>=2?' class="n"':''}>${x}</${h?'th':'td'}>`).join('')}</tr>`;
  A.innerHTML=`<h1>Desktop groundwater assessment</h1><p class="rp-sub">${esc(site)} · ${date} · WML regional groundwater model ${esc(IDX.model_version||'')}</p>
  <table class="meta"><tr><td>Site</td><td>${esc(site)}</td></tr><tr><td>Coordinates (GDA2020)</td><td>${Math.abs(L_.ll.lat).toFixed(5)}° S, ${L_.ll.lng.toFixed(5)}° E · MGA zone ${L_.Z}: ${fmtE(E)} mE, ${fmtE(N)} mN</td></tr>
  <tr><td>1:250 000 map sheet</td><td>${esc(v.sheet)}</td></tr><tr><td>Ground level</td><td>${g.toFixed(1)} m AHD (${v.src===1?'5 m LiDAR DEM':'DEM-H, bias corrected'})</td></tr><tr><td>Aquifer domain</td><td>${esc(domName(v.dom,v.block))}</td></tr></table>
- ${full?'':'<p class="rp-chk" style="border-color:#b3261e;color:#b3261e">The full-detail model did not finish loading, so values and Figure 1 are from the coarse preview. Close and reopen the report to retry.</p>'}
+ ${full?'':'<p class="rp-chk" style="border-color:#b3261e;color:#b3261e">The full-detail model did not finish loading, so values and Figure 1 are from the coarse preview. Close this tab and open the report again to retry.</p>'}
  <h2>Summary</h2><p id="rpText">${esc(RP.text)}</p>
  <figure><img src="${figURL}" alt="Map of modelled depth to groundwater around the site"><figcaption>Figure 1. Modelled depth to the highest recorded groundwater around the site (6 km by 4 km), with nearby bores and WML test holes.</figcaption></figure>
  <h2>Modelled groundwater levels</h2>
@@ -494,27 +525,20 @@ async function openReport(){if(!last?.v)return;const my=++RPN;const R=$('#report
  ${rows.length?`<table>${tr(['Record','Source','Distance (m)','Level (m below ground)','Period'],1)}${rows.map(r=>tr(r)).join('')}</table><p class="cap">Table 2. Bores with water levels within 2 km and WML test holes within 1 km of the site.</p>`:'<p>No bores with water levels within 2 km of the site.</p>'}
  <h2>Basis and limitations</h2>
  <p class="small">The WML regional groundwater model interpolates the highest, since-2000 and lowest water levels recorded at bores onto a 30 m grid (shown here at about 85 m cells), using a trend with ground level fitted for each aquifer domain and kriged residuals. Water levels are from the Bureau of Meteorology National Groundwater Information System (including DWER records), DPIRD, Water Corporation, WAMEX company drill-hole records and WML site logs. Ground levels are from the 5 m LiDAR DEM where available, otherwise the bias-corrected DEM-H. The typical error and RMSE are from cross-validation at bores in the same domain. The highest recorded level is the highest level observed at bores; it is not a statistical design level. Values are regional screening estimates; local perched water, recent changes and features smaller than the grid are not resolved, so they must be confirmed by site investigation.</p>
- <p class="small">Figure 1 roads and watercourses are as shown on the screening map. Generated ${date} from ${esc(location.href.split('#')[0])}.</p>`;}
-async function copyWord(){if(!RP)return;const A=$('#rp').cloneNode(true);
+ <p class="small">Figure 1 roads and watercourses are as shown on the screening map. Generated ${date} from ${esc(location.href.split('#')[0])}.</p>`;
+ W.document.title='Groundwater report: '+site;W.document.getElementById('rpWord').onclick=()=>copyWord(W,RP);
+ W.document.getElementById('rpPng').onclick=()=>{const a=W.document.createElement('a');a.href=RP.figURL;a.download=`groundwater_${(RP.site||'site').replace(/[^a-z0-9]+/gi,'_').slice(0,40)}.png`;W.document.body.append(a);a.click();a.remove()}}
+async function copyWord(W,RP){const D=W.document,A=D.getElementById('rp').cloneNode(true);
  const st={h1:'font-family:Arial,sans-serif;font-size:16pt;font-weight:bold;margin:0 0 2pt',h2:'font-family:Arial,sans-serif;font-size:11.5pt;font-weight:bold;margin:12pt 0 4pt',p:'font-family:Arial,sans-serif;font-size:10.5pt;margin:0 0 6pt',
   table:'border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:9.5pt',th:'border-bottom:0.75pt solid #9b9a94;background:#f1f0ec;padding:3pt 5pt;text-align:left;font-weight:bold',td:'border-bottom:0.5pt solid #c9c8c2;padding:3pt 5pt;vertical-align:top',figcaption:'font-family:Arial,sans-serif;font-size:9pt;color:#3c3c38'};
  A.querySelectorAll('*').forEach(el=>{const tg=el.tagName.toLowerCase();if(st[tg])el.setAttribute('style',(el.getAttribute('style')||'')+';'+st[tg]);if(el.classList.contains('n'))el.style.textAlign='right';if(el.classList.contains('small')||el.classList.contains('cap')||el.classList.contains('rp-sub'))el.style.fontSize='9pt'});
  A.querySelectorAll('img').forEach(im=>{if(im.src===RP.figURL){im.setAttribute('width','640');im.removeAttribute('height')}else{im.setAttribute('width',String(RP.lg.w));im.setAttribute('height',String(RP.lg.h))}});
- A.querySelectorAll('.two').forEach(dv=>{const tb=document.createElement('table');tb.setAttribute('style','border-collapse:collapse;width:100%');const tr=tb.insertRow(),a=tr.insertCell(),b2=tr.insertCell();a.setAttribute('style','vertical-align:top;width:'+(RP.lg.w+10)+'px');b2.setAttribute('style','vertical-align:top');a.append(dv.children[0]);b2.append(...dv.children[0]?[...dv.children]:[]);dv.replaceWith(tb)});
- const html=`<html><body>${A.innerHTML}</body></html>`,txt=$('#rp').innerText;
- try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);$('#rpWord').textContent='Copied: paste into Word'}
- catch(e){const r=document.createRange();r.selectNodeContents($('#rp'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);$('#rpWord').textContent='Press Ctrl+C to copy'}}
-$('#rpClose').onclick=()=>{$('#report').hidden=true;$('#rpWord').textContent='Copy for Word'};
-$('#rpPrint').onclick=()=>print();$('#rpWord').onclick=copyWord;
-$('#rpPng').onclick=()=>{if(!RP)return;const a=document.createElement('a');a.href=RP.figURL;a.download=`groundwater_${(RP.site||'site').replace(/[^a-z0-9]+/gi,'_').slice(0,40)}.png`;a.click()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#report').hidden)$('#rpClose').click()});
+ A.querySelectorAll('.two').forEach(dv=>{const tb=D.createElement('table');tb.setAttribute('style','border-collapse:collapse;width:100%');const tr=tb.insertRow(),a=tr.insertCell(),b2=tr.insertCell();a.setAttribute('style','vertical-align:top;width:'+(RP.lg.w+10)+'px');b2.setAttribute('style','vertical-align:top');a.append(dv.children[0]);b2.append(...dv.children[0]?[...dv.children]:[]);dv.replaceWith(tb)});
+ const html=`<html><body>${A.innerHTML}</body></html>`,txt=D.getElementById('rp').innerText,bt=D.getElementById('rpWord');
+ try{await W.navigator.clipboard.write([new W.ClipboardItem({'text/html':new W.Blob([html],{type:'text/html'}),'text/plain':new W.Blob([txt],{type:'text/plain'})})]);bt.textContent='Copied: paste into Word'}
+ catch(e){const r=D.createRange();r.selectNodeContents(D.getElementById('rp'));const sl=W.getSelection();sl.removeAllRanges();sl.addRange(r);bt.textContent='Press Ctrl+C to copy'}}
 
-function summary({v,e,E,N,Z,nb,nn,nbe,loc}){
- let t=`Groundwater (desktop): The WML regional groundwater model (${IDX.model_version||''}, built from Bureau of Meteorology / DWER, DPIRD and Water Corporation bore records to April 2026, and WAMEX company drill-hole water levels) gives a depth to the highest recorded groundwater level of about ${v.dmin.toFixed(1)} m below ground at the site (MGA zone ${Z} ${E.toFixed(0)} E, ${N.toFixed(0)} N), ${v.d2000.toFixed(1)} m based on levels since 2000, and ${v.dmax.toFixed(1)} m at the lowest recorded level, in the ${domName(v.dom,v.block)} domain. Typical model error in this domain is ±${e.medae.toFixed(1)} m (cross-validation RMSE ${e.rmse.toFixed(1)} m); confidence is ${(CONF[v.conf]?.[1]||'').toLowerCase()}.`;
- const b=nb.find(x=>x.r[x.I.kind]==='wt')||nb.find(x=>x.r[x.I.kind]==='sh');if(b){const{r,I}=b;t+=` The nearest bore with a recorded level is ${r[I.ref]} (${r[I.name]}${r[I.ag]?', '+r[I.ag]:''}), ${Math.round(b.d)} m away, with a level of ${r[I.min]}${r[I.max]!==r[I.min]?'–'+r[I.max]:''} m below its ground.`}
- const ns=nn.find(x=>x.r[x.I.code]==='S');if(ns)t+=` Drillers' notes for bore ${ns.r[ns.I.ref]} (${Math.round(ns.d)} m away${ns.r[ns.I.year]?', '+ns.r[ns.I.year]:''}) record water struck at ${ns.r[ns.I.depth].toFixed(1)} m (${ns.r[ns.I.rec]}).`;
- if(nbe)t+=` Water levels at ${nbe.n>1?nbe.n+' bores':'one bore'} within 1 km, carried to the site along the model's shape, imply ${nbe.q<0.05?'groundwater near the surface':'about '+nbe.q.toFixed(1)+' m'}${nbe.n>1?` (lower quartile; range ${nbe.lo.toFixed(1)}–${nbe.hi.toFixed(1)} m)`:''}.`;if(loc)t+=` Within 250 m, ${loc.what} at ${loc.d.toFixed(1)} m (possibly perched or seasonal).`;
- return t+` These are regional screening values and are to be confirmed by site investigation (groundwater observations, preferably in late winter / spring).`}
+function summary(L_){return 'Groundwater (desktop): '+reportText(L_)}
 
 // ---------- overlays ----------
 const toggle=(lay,chk,minZ)=>{const upd=()=>{if(map.getZoom()>=minZ&&$(chk).checked)lay.addTo(map);else lay.remove()};map.on('zoomend',upd);$(chk).addEventListener('change',upd);upd()};
@@ -589,7 +613,7 @@ async function overlays(){   // rivers/roads, localities and bores fetched at th
  BR={cols:parts[0].cols,rows:[...keep.values()].map(x=>x.r)};NT=nt||null;WP=wp||null;drawBores();if(last)query(last.ll,last.label);})()]);
 }
 
-async function boot(){IDX=await gjson('data/index.json');const S=IDX.sheets;const H=readHash();
+async function boot(){IDX=await gjson('data/index.json');loadLand();const S=IDX.sheets;const H=readHash();
  if(H.b!=null)$('#base').value=H.b;if(H.sep!=null)$('#sep').value=H.sep;if(H.m&&['dmin','d2000','dmax','conf','sse'].includes(H.m)){mode=H.m;document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===mode))}
  setBase(['topo','sat','none'].includes(H.bm)?H.bm:'topo');
  for(const m of S)if(m.ov8){m.ov4=m.ov;m.ov=m.ov8}   // every device opens on the 8x-coarse copy (10 MB for the state, not 35 MB); desktops sharpen sheets in view to 4x, then full
