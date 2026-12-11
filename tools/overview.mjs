@@ -47,8 +47,14 @@ for (const m of I.sheets) {
   const A = decode(buf, m.nx, m.ny), onx = Math.ceil(m.nx / F), ony = Math.ceil(m.ny / F), n = onx * ony, h = F >> 1;
   const B = { nd: new Uint8Array(n).fill(1), dm: new Int32Array(n), d2: new Int32Array(n), dx: new Int32Array(n), g: new Int32Array(n), sd: new Uint8Array(n), fl: new Uint8Array(n) };
   for (let r = 0; r < ony; r++) for (let c = 0; c < onx; c++) {
-    const R = Math.min(r * F + h, m.ny - 1), C = Math.min(c * F + h, m.nx - 1), i = R * m.nx + C, j = r * onx + c;
-    if (A.nd[i]) continue; B.nd[j] = 0; for (const k of ['dm', 'd2', 'dx', 'g', 'sd', 'fl']) B[k][j] = A[k][i] }
+    const R = Math.min(r * F + h, m.ny - 1), C = Math.min(c * F + h, m.nx - 1), j = r * onx + c;
+    let i = R * m.nx + C;
+    if (A.nd[i]) {                                   // centre is nodata (often just outside the sheet edge): use the valid cell nearest the centre,
+      let bd = 1e9; i = -1;                          // otherwise sheet edges show as hairline gaps in the coarse map
+      for (let rr = r * F; rr < Math.min(r * F + F, m.ny); rr++) for (let cc = c * F; cc < Math.min(c * F + F, m.nx); cc++) {
+        const q = rr * m.nx + cc; if (A.nd[q]) continue; const dd = (rr - R) ** 2 + (cc - C) ** 2; if (dd < bd) { bd = dd; i = q } }
+      if (i < 0) continue }
+    B.nd[j] = 0; for (const k of ['dm', 'd2', 'dx', 'g', 'sd', 'fl']) B[k][j] = A[k][i] }
   const out = encode(B, onx, ony), fn = DIR + '/' + path.basename(m.data);
   fs.writeFileSync(path.join(site, fn), out); after += out.length;
   const C = decode(out, onx, ony);                    // round-trip check

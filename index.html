@@ -75,6 +75,7 @@ button,input,select{font:inherit;color:inherit}
 .req label{font-size:12px;color:var(--mute);display:block;margin-bottom:3px}
 .req input{width:100%;height:36px;border:1px solid var(--rule);border-radius:8px;padding:0 10px;background:var(--bg);font-size:15px}
 .verdict{font-weight:600;padding:10px 12px;border-radius:8px;color:#fff;margin:8px 0;font-size:14px;line-height:1.4}
+.vline{display:block;font-weight:500;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.35)}
 .v-ok{background:var(--ok)}.v-mid{background:var(--mid)}.v-bad{background:var(--bad)}
 .act{display:flex;gap:8px;margin:12px 0 4px}
 .act button{flex:1;height:38px;border:1px solid var(--rule);border-radius:8px;background:var(--plane);font-weight:600;cursor:pointer}
@@ -82,6 +83,7 @@ h2{font-size:15px;font-weight:700;margin:22px 0 6px;padding-top:14px;border-top:
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
 th{font-weight:600;color:var(--mute);font-size:12px}
 td.n,th.n{text-align:right;white-space:nowrap}
+details.more{margin:10px 0 0;border:0;padding:0;font-size:14px}details.more summary{font-size:13px;color:var(--mute);font-weight:600}details.more .kv{margin-top:6px}
 details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px}
 .leaflet-container{font:inherit}
 .leaflet-control-zoom{border:1px solid var(--rule)!important;border-radius:10px!important;overflow:hidden}
@@ -126,7 +128,8 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
  .bar{position:absolute;top:0;left:0;right:0;height:auto;border:0;background:none;flex-wrap:wrap;gap:8px;padding:10px 10px 0;pointer-events:none}
  .bar>*{pointer-events:auto}
  .brand{display:none}
- #status2{display:block}
+ #mode .lg{display:none}
+ #status2{display:block}#status2:empty{display:none}
  .find{order:1;flex:1 1 0;max-width:none;height:44px;border-radius:22px;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.18);border-color:transparent}
  .tool{order:2;height:44px;border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.18);border-color:transparent}
  #mode{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.18)}
@@ -154,7 +157,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
   <form class="find" role="search" onsubmit="return false"><input id="q" list="places" placeholder="Address, town, lat lon or MGA50 E N" autocomplete="off" aria-label="Find a site"><button id="go" type="submit">Find</button></form>
   <datalist id="places"></datalist>
   <div id="mode" role="group" aria-label="Map layer">
-    <button data-m="dmin" aria-pressed="true">Highest</button><button data-m="d2000" aria-pressed="false">Since 2000</button><button data-m="dmax" aria-pressed="false">Lowest</button><button data-m="conf" aria-pressed="false">Confidence</button><button data-m="sse" aria-pressed="false">SSE screen</button>
+    <button data-m="dmin" aria-pressed="true">Highest</button><button data-m="d2000" aria-pressed="false">Since 2000</button><button data-m="dmax" aria-pressed="false">Lowest</button><button data-m="conf" aria-pressed="false">Confidence</button><button data-m="sse" aria-pressed="false">SSE<span class="lg"> screen</span></button>
   </div>
   <span class="spacer"></span>
   <button class="tool" id="layersBtn" aria-expanded="false" aria-controls="layers">Layers</button>
@@ -248,29 +251,42 @@ const legend=()=>{$('#legendbox').className='legendbox '+(mode==='conf'?'conf':m
  $('#legend').innerHTML=it.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');$('#legcap').textContent=mode==='sse'?`SSE check: required ${req().toFixed(1)} m against the highest recorded level`:mode==='conf'?'Model confidence':`Depth to ${mode==='dmax'?'lowest recorded':mode==='d2000'?'highest groundwater since 2000':'highest recorded groundwater'}, m below ground`};
 
 // ---------- model sheets: decoded in worker threads, all loaded, rendered as each arrives ----------
+// Sheet grids run a little past the sheet line, but data stops at the line, so neighbouring sheets' data overlap by ~1 cell.
+// Zoomed out, one screen pixel spans several cells and can fall on the empty margin of both images: a 1 px seam.
+// In the drawn image only, colours are carried a few cells out past the sheet line into that margin (the neighbour covers it).
+function bleed(px,m,K){const P=L.CRS.EPSG3857,[w,s,e,n]=m.sheet,nx=m.nx,ny=m.ny,
+  c0=Math.max(0,Math.floor((P.project(L.latLng(0,w)).x-m.x0)/m.px)),c1=Math.min(nx-1,Math.ceil((P.project(L.latLng(0,e)).x-m.x0)/m.px)-1),
+  r0=Math.max(0,Math.floor((m.y1-P.project(L.latLng(n,0)).y)/m.px)),r1=Math.min(ny-1,Math.ceil((m.y1-P.project(L.latLng(s,0)).y)/m.px)-1);
+ const cp=(to,fr)=>{px[to*4]=px[fr*4];px[to*4+1]=px[fr*4+1];px[to*4+2]=px[fr*4+2];px[to*4+3]=px[fr*4+3]};
+ for(let r=0;r<ny;r++){const b=r*nx;for(let c=c1+1;c<=Math.min(nx-1,c1+K);c++)if(!px[(b+c)*4+3])cp(b+c,b+c-1);for(let c=c0-1;c>=Math.max(0,c0-K);c--)if(!px[(b+c)*4+3])cp(b+c,b+c+1)}
+ for(let r=r1+1;r<=Math.min(ny-1,r1+K);r++)for(let c=0;c<nx;c++)if(!px[(r*nx+c)*4+3])cp(r*nx+c,(r-1)*nx+c);
+ for(let r=r0-1;r>=Math.max(0,r0-K);r--)for(let c=0;c<nx;c++)if(!px[(r*nx+c)*4+3])cp(r*nx+c,(r+1)*nx+c);return px}
+const bleedK=s=>s.tier==='full'?2:4;
 function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;
- const cx=cv.getContext('2d'),im=cx.createImageData(m.nx,m.ny),px=im.data,R10=req()*10,arr=s[mode==='d2000'||mode==='dmax'?mode:'dmin'];
+ const cx=cv.getContext('2d'),px=new Uint8ClampedArray(n*4),R10=req()*10,arr=s[mode==='d2000'||mode==='dmax'?mode:'dmin'];
  const sse=[SSEC.ok,SSEC.mid,SSEC.bad].map(x=>hex(x[0])),conf=[0,1,2,3].map(k=>hex(CONF[k]?.[0]||'#ffffff')),E10=Array.from({length:32},(_,d)=>err(d,m.block).medae*10);
  for(let i=0;i<n;i++){const v=s.dmin[i];if(v===65535)continue;let c;
   if(mode==='conf')c=conf[s.flags[i]&3];
   else if(mode==='sse'){const e=E10[s.flags[i]>>4];c=sse[v>=R10+e?0:v>=R10?1:2]}
   else{const d=arr[i];let k=0;while(k<10&&d>=BINS[k+1])k++;c=CRGB[k]}
   const j=i*4;px[j]=c[0];px[j+1]=c[1];px[j+2]=c[2];px[j+3]=255}
- cx.putImageData(im,0,0);
- cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov){s.ov.setUrl(u);s.ov.setBounds(L.latLngBounds(m.bounds))}else{s.ov=L.imageOverlay(u,m.bounds,{pane:'model',opacity:+$('#op').value});if(nearView(m.bounds))s.ov.addTo(map)}if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+ cx.putImageData(new ImageData(bleed(px,m,bleedK(s)),m.nx,m.ny),0,0);const PB=L.latLngBounds(m.bounds);
+ cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov){s.ov.setUrl(u);s.ov.setBounds(PB)}else{s.ov=L.imageOverlay(u,PB,{pane:'model'});if(nearView(m.bounds))s.ov.addTo(map);queueMicrotask(cull)}if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
 const nearView=(b)=>map.getBounds().pad(0.5).intersects(b);
-function cull(){const V=map.getBounds().pad(0.5);for(const s of SHEETS){const on=V.intersects(L.latLngBounds(s.meta.bounds));for(const o of [s.ov,s.hov])if(o){if(on&&!map.hasLayer(o))o.addTo(map);else if(!on&&map.hasLayer(o))o.remove()}}}   // sheets far off screen are detached so the browser doesn't composite ~170 large images on every pan
+function cull(){const V=map.getBounds().pad(0.5),mpp=40075016.7/256/2**map.getZoom();for(const s of SHEETS){const on=V.intersects(L.latLngBounds(s.meta.bounds));for(const o of [s.ov,s.hov])if(o){if(on&&!map.hasLayer(o))o.addTo(map);else if(!on&&map.hasLayer(o))o.remove();
+  const el=o.getElement?.();if(el)el.style.imageRendering=s.meta.px/mpp<3?'pixelated':''}}}   // cells under ~3 screen px: no smoothing, which otherwise fades sheet edges into 1 px seams   // sheets far off screen are detached so the browser doesn't composite ~170 large images on every pan
 map.on('moveend',cull);
 const renderAll=()=>{legend();SHEETS.forEach(s=>s.dmin&&render(s))};
 const BYNAME={},ovMeta=(m,o=m.ov)=>{P=L.CRS.EPSG3857,a=P.unproject(L.point(m.x0,m.y1)),b=P.unproject(L.point(m.x0+o.nx*o.px,m.y1-o.ny*o.px));
  return Object.assign({},m,{nx:o.nx,ny:o.ny,px:o.px,bounds:[[b.lat,a.lng],[a.lat,b.lng]]})};
-function hillshade(s,rgba){const m=s.meta,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(rgba,m.nx,m.ny),0,0);
- cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.hurl;s.hurl=u;if(s.tier==='ov')s.ovhurl=u;if(s.hov){s.hov.setUrl(u);s.hov.setBounds(L.latLngBounds(m.bounds))}else{s.hov=L.imageOverlay(u,m.bounds,{pane:'hill',opacity:.5,interactive:false});if(nearView(m.bounds))s.hov.addTo(map)}if(old&&old!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+function hillshade(s,rgba){const m=s.meta,cv=document.createElement('canvas'),PB=L.latLngBounds(m.bounds);cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(bleed(rgba,m,bleedK(s)),m.nx,m.ny),0,0);
+ cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.hurl;s.hurl=u;if(s.tier==='ov')s.ovhurl=u;if(s.hov){s.hov.setUrl(u);s.hov.setBounds(PB)}else{s.hov=L.imageOverlay(u,PB,{pane:'hill',interactive:false});if(nearView(m.bounds))s.hov.addTo(map);queueMicrotask(cull)}if(old&&old!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
+const CVER=()=>IDX.model_version+(IDX.cache_rev?'-r'+IDX.cache_rev:'');   // device cache key: bump cache_rev in index.json when data files change within a model version
 const SMALL=matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<=4||Math.min(screen.width,screen.height)<700;   // phone / small-memory device
 function loadSheets(list,tier,label){const src=URL.createObjectURL(new Blob([$('#decoder').textContent],{type:'text/javascript'}));
  const q=list.map((m,id)=>({m,id})),pend={},nW=SMALL?2:Math.min(4,Math.max(2,(navigator.hardwareConcurrency||4)-1));let done=0;
  return new Promise(ok=>{const next=w=>{const t=q.shift();if(!t){w.terminate();return}pend[t.id]=t.m;const d=tier==='full'?t.m:tier==='ov4'?t.m.ov4:t.m.ov,lat=(t.m.sheet[1]+t.m.sheet[3])/2;
-   w.postMessage({url:new URL(d.data+'?v='+encodeURIComponent(IDX.model_version),location.href).href,nx:d.nx,ny:d.ny,id:t.id,cs:d.px*Math.cos(lat*Math.PI/180),ver:IDX.model_version})};
+   w.postMessage({url:new URL(d.data+'?v='+encodeURIComponent(CVER()),location.href).href,nx:d.nx,ny:d.ny,id:t.id,cs:d.px*Math.cos(lat*Math.PI/180),ver:CVER()})};
   for(let k=0;k<nW;k++){const w=new Worker(src);w.onmessage=({data})=>{const m=pend[data.id];
     if(data.s){const meta=tier==='full'?m:ovMeta(m,tier==='ov4'?m.ov4:m.ov),lev=tier==='full'?1:tier==='ov4'?4:8;let s=BYNAME[m.name];
      if(s&&s.tier==='full'&&tier!=='full'){s.ovd=data.s;s.ovmeta=meta;s.lev=lev;next(w);$('#status').textContent=++done<list.length?`${label} ${done} of ${list.length}`:`${label} done`;if(done===list.length)ok();return}   // a sharper coarse copy arrived after the full sheet: keep it for when the full sheet is released
@@ -295,7 +311,7 @@ async function ensureFull(){if(fullBusy){fullAgain=true;return}fullBusy=true;
   if(need.length)await loadSheets(need,'full','Full detail');
   const up=SMALL?[]:IDX.sheets.filter(m=>m.ov4&&!want.has(m.name)&&BYNAME[m.name]?.tier==='ov'&&BYNAME[m.name].lev===8&&B.intersects(L.latLngBounds([m.sheet[1],m.sheet[0]],[m.sheet[3],m.sheet[2]]))&&onScreen(m)>m.ov.nx*1.25).sort((x,y)=>d(x)-d(y));
   if(up.length)await loadSheets(up,'ov4','Sharper map')}while(fullAgain)}finally{fullBusy=false}
- $('#status').textContent=`${IDX.sheets.length} sheets · full detail for ${SHEETS.filter(s=>s.tier==='full').length} near the view${BR?` · ${BR.rows.length.toLocaleString()} bores with levels`:''}`}
+ $('#status').textContent='';$('#status').title=`${IDX.sheets.length} sheets · full detail for ${SHEETS.filter(s=>s.tier==='full').length} near the view${BR?` · ${BR.rows.length.toLocaleString()} bores with levels`:''}`;document.body.dataset.ready=1}
 function sample(ll){const p=L.CRS.EPSG3857.project(ll);
  for(const s of SHEETS){const m=s.meta,c=Math.floor((p.x-m.x0)/m.px),r=Math.floor((m.y1-p.y)/m.px);
   if(c<0||r<0||c>=m.nx||r>=m.ny)continue;const i=r*m.nx+c;if(s.dmin[i]===65535)continue;
@@ -331,7 +347,7 @@ const isPhone=()=>matchMedia('(max-width:900px)').matches,openPanel=()=>{if(!isP
  if(marker)setTimeout(()=>{const y=map.latLngToContainerPoint(marker.getLatLng()).y,top=innerHeight*.38;if(y>top-20)map.panBy([0,y-top*.6])},450)};
 new MutationObserver(()=>{$('#status2').textContent=$('#status').textContent}).observe($('#status'),{childList:true,characterData:true,subtree:true});
 // shareable links: #s=lat,lon&z=..&m=mode&b=base&sep=..&bm=basemap (or c=lat,lon for a view with no site)
-let HASH_OK=false;
+let HASH_OK=false,MORE=false;
 function writeHash(){if(!HASH_OK)return;const q=new URLSearchParams();
  if(last?.ll)q.set('s',last.ll.lat.toFixed(5)+','+last.ll.lng.toFixed(5));else{const c=map.getCenter();q.set('c',c.lat.toFixed(4)+','+c.lng.toFixed(4))}
  q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);
@@ -358,6 +374,7 @@ function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)m
  const ver=v.dmin>=rq+e.medae?['v-ok',`Meets ${rq.toFixed(1)} m: highest groundwater is modelled ${(v.dmin-rq).toFixed(1)} m below the requirement (typical model error ±${e.medae.toFixed(1)} m).`]:
   v.dmin>=rq?['v-mid',`Marginal: modelled highest groundwater meets ${rq.toFixed(1)} m by only ${(v.dmin-rq).toFixed(1)} m, inside the typical model error (±${e.medae.toFixed(1)} m). Confirm on site.`]:
   ['v-bad',`Does not meet ${rq.toFixed(1)} m: highest groundwater is modelled at ${v.dmin.toFixed(1)} m. Expect groundwater within the required separation.`];
+ const nbW=nbe&&nbe.q<rq,lcW=loc&&loc.d<rq,vcls=ver[0]==='v-bad'?'v-bad':(nbW||lcW||ver[0]==='v-mid')?'v-mid':'v-ok';   // one verdict box, coloured by the worst finding
  const tr=(cells)=>`<tr>${cells.map((c,i)=>`<td${i?' class="n"':''}>${c}</td>`).join('')}</tr>`, tab=(h,rows,note)=>`<table>${tr(h).replace(/td/g,'th')}${rows.join('')}</table><p class="sub">${note}</p>`;
  const bores=nb.slice(0,10).map(({r,d,eq,I})=>{const k=r[I.kind],lv=r[I.min]===r[I.max]?r[I.min]:`${r[I.min]}–${r[I.max]}`,yr=r[I.first]&&r[I.first]!=='1900'?(r[I.first]===r[I.last]?r[I.first]:`${r[I.first]}–${r[I.last]}`):'undated';
   return tr([`${dot(KIND[k][0])} ${esc(r[I.ref])}<div class="sub">${esc(r[I.name])}${r[I.cls]?' · '+esc(r[I.cls]):''}${r[I.txt]?' · from DWER site comment':''}${r[I.ag]?' · '+esc(r[I.ag]):''}</div>`,`${Math.round(d)} m`,
@@ -372,14 +389,15 @@ function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)m
    ${logSVG(v,rq,e,shal)}</div>
   <dl class="kv"><dt>Highest since 2000</dt><dd>${v.d2000.toFixed(1)} m</dd><dt>Lowest recorded</dt><dd>${v.dmax.toFixed(1)} m</dd><dt>Bores within 1 km imply</dt><dd>${nbe?`${nbe.q.toFixed(1)} m<div class="sub">${nbe.n>1?`${nbe.lo.toFixed(1)}–${nbe.hi.toFixed(1)} m, ${nbe.n} bores`:'1 bore'}</div>`:'no bores'}</dd></dl>
   <div id="reqslot"></div>
-  <div class="verdict ${ver[0]}">${ver[1]}</div>${nbe&&nbe.q<rq?`<div class="verdict v-bad">Bores within 1 km imply about ${nbe.q.toFixed(1)} m at this site${nbe.n>1?` (lower quartile of ${nbe.n})`:''}, shallower than ${rq.toFixed(1)} m.</div>`:''}${loc&&loc.d<rq?`<div class="verdict v-mid">Local water ${Math.round(loc.dist)} m away: ${loc.what} at ${loc.d.toFixed(1)} m. It may be perched or seasonal; check on site.</div>`:''}
-  <dl class="kv"><dt>Watertable (highest)</dt><dd>${(g-v.dmin).toFixed(1)} m AHD</dd><dt>Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})</dt><dd>${g.toFixed(1)} m AHD</dd><dt>Aquifer domain</dt><dd>${esc(domName(v.dom,v.block))}</dd>
-   <dt>Model error in this domain</dt><dd>±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE</dd><dt>Confidence</dt><dd>${CONF[v.conf]?.[1]||''}</dd>${v.sd!=null?`<dt>Kriging SD</dt><dd>${v.sd.toFixed(1)} m</dd>`:''}</dl>
-  <div class="act"><button id="rpOpen" class="pri">Site report</button><button id="copy">Copy summary text</button><button id="link">Copy link</button></div>`;
+  <div class="verdict ${vcls}">${ver[1]}${nbW?`<span class="vline">Bores within 1 km imply about ${nbe.q.toFixed(1)} m at this site${nbe.n>1?` (lower quartile of ${nbe.n})`:''}, shallower than ${rq.toFixed(1)} m.</span>`:''}${lcW?`<span class="vline">Local water ${Math.round(loc.dist)} m away: ${loc.what} at ${loc.d.toFixed(1)} m. It may be perched or seasonal; check on site.</span>`:''}</div>
+  <dl class="kv"><dt>Watertable (highest)</dt><dd>${(g-v.dmin).toFixed(1)} m AHD</dd><dt>Confidence</dt><dd>${CONF[v.conf]?.[1]||''}</dd></dl>
+  <details class="more"${MORE?' open':''}><summary>More detail</summary><dl class="kv"><dt>Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})</dt><dd>${g.toFixed(1)} m AHD</dd><dt>Aquifer domain</dt><dd>${esc(domName(v.dom,v.block))}</dd>
+   <dt>Model error in this domain</dt><dd>±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE</dd>${v.sd!=null?`<dt>Kriging SD</dt><dd>${v.sd.toFixed(1)} m</dd>`:''}</dl></details>
+  <div class="act"><button id="rpOpen" class="pri">Site report</button><button id="copy">Copy text</button><button id="link">Copy link</button></div>`;
  $('#near').innerHTML=`${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level carried to this site along the model's shape: model at the site + (bore level − model at the bore), so the watertable follows the ground as the model does rather than staying flat. Shallow/perched records are local and are not carried over."))}
   ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m is flagged as local water (it may be perched or seasonal). Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
   ${sec('Driller notes and logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, carried to this site the same way as bore levels. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
- $('#reqslot').replaceWith($('#reqbox'));
+ $('#reqslot').replaceWith($('#reqbox'));$('#out details.more').addEventListener('toggle',e=>MORE=e.target.open);
  Object.assign(last,{E,N,Z,v,e,shal,nbe,loc,nb,nn,rq,ver});writeHash();
  $('#rpOpen').onclick=()=>openReport();$('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
  $('#copy').onclick=()=>{const t=summary(last);navigator.clipboard.writeText(t).then(()=>{$('#copy').textContent='Copied'},()=>{$('#copy').textContent='Copy blocked: select text below';$('#out').insertAdjacentHTML('beforeend',`<pre style="white-space:pre-wrap;font-size:12px">${esc(t)}</pre>`)})}}
@@ -508,7 +526,7 @@ function lines(chk,pane,major,index,ST,opacity,label,lazy){   // delta-coded pol
   for(const r of d.f){if(r[1]!==cls)continue;const k=r[0]+'|'+(r[2]?1:0);let g=G.get(k);if(!g)G.set(k,g={r,parts:[]});g.parts.push(dec(r[3]))}
   return L.layerGroup([...G.values()].map(({r,parts})=>{const pl=L.polyline(parts,{pane,color:st.color,weight:st.weight,opacity,dashArray:st.dash||(r[2]?'4 3':null)}),t=label(nm[r[0]],r,st);if(t)pl.bindTooltip(esc(t),{sticky:true});return pl}))};
  const upd=async()=>{const on=$(chk).checked,z=map.getZoom();
-  if(on&&!started){started=true;await LINES_READY;const d=await gjson(major);NM=d.names;for(const c in ST)if(c!=='3')lay[c]=mk(d,+c);delete _gj[major]}
+  if(on&&!started){started=true;await LINES_READY;const d=await gjson(major);NM=d.names;for(const c in ST)if(c!=='3')lay[c]=mk(d,+c);delete _gj[major];return upd()}   // the view may have moved while loading: re-run with the current zoom
   for(const c in lay)if(on&&z>=ST[c].minZ)lay[c].addTo(map);else lay[c].remove();
   if(!on||z<ST[3].minZ||!NM.length){Object.values(minor).forEach(l=>l?.remove?.());trim(new Set());return}
   if(!MIX){MIX=await gjson(index);for(const x of MIX)x[3]=L.latLngBounds([x[1],x[0]],[x[1]+.5,x[0]+.5])}const b=map.getBounds();
@@ -578,10 +596,10 @@ async function boot(){IDX=await gjson('data/index.json');const S=IDX.sheets;cons
  if(H.s||H.c)map.setView(H.s||H.c,H.z||(H.s?13:8),{animate:false});else map.fitBounds(L.latLngBounds(S.map(m=>m.bounds).flat()),{padding:[10,10]});legend();
 HASH_OK=true;if(H.s){last={ll:H.s,label:H.n||null};if(H.n)$('#q').value=H.n}
  const sl=L.layerGroup(),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;
-  L.rectangle([[s_,w],[n,e]],{color:'#3c3c3a',weight:.8,opacity:.45,fill:false,dashArray:'3 4',interactive:false,pane:'loc'}).addTo(sl);
+  L.rectangle([[s_,w],[n,e]],{color:'#3c3c3a',weight:.7,opacity:.25,fill:false,dashArray:'3 4',interactive:false,pane:'loc'}).addTo(sl);
   L.marker([n-0.04,w+0.04],{icon:L.divIcon({className:'lbl',html:esc(m.name),iconSize:null,iconAnchor:[0,0]}),interactive:false}).addTo(lb)}
- sl.addTo(map);const lbz=()=>map.getZoom()>=6?lb.addTo(map):lb.remove();map.on('zoomend',lbz);lbz();   // sheet names only from zoom 6 (whole-extent view stays readable)
- const caches_=window.caches;caches_?.keys().then(ks=>ks.filter(k=>k.startsWith('gw-')&&k!=='gw-'+IDX.model_version).forEach(k=>caches_.delete(k))).catch(()=>{});
+ const lbz=()=>{const on=map.getZoom()>=6;on?lb.addTo(map):lb.remove();on?sl.addTo(map):sl.remove()};map.on('zoomend',lbz);lbz();   // sheet names only from zoom 6 (whole-extent view stays readable)
+ const caches_=window.caches;caches_?.keys().then(ks=>ks.filter(k=>k.startsWith('gw-')&&k!=='gw-'+CVER()).forEach(k=>caches_.delete(k))).catch(()=>{});
  const c0=map.getCenter(),dd=m=>(((m.sheet[0]+m.sheet[2])/2-c0.lng)**2+((m.sheet[1]+m.sheet[3])/2-c0.lat)**2),S2=[...S].sort((x,y)=>dd(x)-dd(y));
  await Promise.all([loadSheets(S2.slice(0,6),'ov','Map, rivers, localities and bores'),overlays()]);   // rivers, roads, localities and bores load with the first few sheets
  await loadSheets(S2.slice(6),'ov','Coarse map');
@@ -599,7 +617,9 @@ $('#mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));renderAll();writeHash()}
 document.querySelectorAll('#basemaps input').forEach(i=>i.addEventListener('change',()=>setBase(i.value)));
 ['#base','#sep'].forEach(s=>$(s).addEventListener('change',()=>{if(mode==='sse')renderAll();else legend();if(last)query(last.ll,last.label);writeHash()}));
-$('#op').addEventListener('input',()=>SHEETS.forEach(s=>s.ov?.setOpacity(+$('#op').value)));
+// opacity on the whole layer, not each sheet image: overlapping sheet edges then join without seams
+const setOp=()=>map.getPane('model').style.opacity=$('#op').value;setOp();map.getPane('hill').style.opacity=.5;
+$('#op').addEventListener('input',setOp);
 function go(){const t=$('#q').value.trim();if(!t)return;const nums=t.replace(/\b(?:mga|zone|z)\s*(49|50|51|52)\b/i,'').match(/-?\d+(\.\d+)?/g)?.map(Number),P=window._places||[];
  if(nums?.length>=2&&!/[a-z]{3,}/i.test(t.replace(/\b(?:mga|zone|z)\s*(49|50|51|52)\b/ig,'').replace(/\b(?:mga|zone)\b/ig,''))){let [a,b]=nums,ll;
   if(Math.abs(a)>1000&&Math.abs(b)>1000){if(a>b)[a,b]=[b,a];const zm=t.match(/\b(?:mga|zone|z)\s*(49|50|51|52)\b/i),[lo,la]=proj4('MGA'+(zm?zm[1]:50),'WGS84',[a,b]);ll=L.latLng(la,lo)}else{if(Math.abs(a)>90)[a,b]=[b,a];ll=L.latLng(a,b)}
