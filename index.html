@@ -335,11 +335,18 @@ function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)m
  const v=sample(ll),Z=mgaZ(ll.lng),[E,N]=proj4('WGS84','MGA'+Z,[ll.lng,ll.lat]);last={ll,label};
  openPanel();if(!v){$('#out').innerHTML=`<div class="empty"><b>${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</b>${SHEETS.length<IDX.sheets.length?'This sheet is still loading. Try again in a moment.':'Outside the model: sea, or outside the mapped sheets.'}</div>`;$('#near').innerHTML='';return}
  const e=err(v.dom,v.block),rq=req(),g=v.ground;
- const nb=near(BR,ll.lat,ll.lng,2000,(r,I)=>r[I.kind]==='wt'&&r[I.ground]!=null?Math.max(0,g-(r[I.ground]-r[I.min])):null);
- const nn=near(NT,ll.lat,ll.lng,1000,(r,I)=>r[I.code]==='S'&&r[I.ground]!=null&&r[I.depth]!=null?Math.max(0,g-(r[I.ground]-r[I.depth])):null);
+ // a record's level carried to the site along the model's shape: model at the site + (record − model at the record).
+ // The watertable is not assumed flat: tested on 42,600 bores, a flat carry-over and the shallowest-of-all rule warned at half of all sites, 60% falsely.
+ const carry=(la,lo,lvl,gr)=>{const vb=sample(L.latLng(la,lo));return vb?Math.max(0,v.dmin+(lvl-vb.dmin)):gr!=null?Math.max(0,lvl+0.47*(g-gr)):null};
+ const nb=near(BR,ll.lat,ll.lng,2000,(r,I)=>r[I.kind]==='wt'?carry(r[I.lat],r[I.lon],r[I.min],r[I.ground]):null);
+ const nn=near(NT,ll.lat,ll.lng,1000,(r,I)=>r[I.code]==='S'&&r[I.depth]!=null?carry(r[I.lat],r[I.lon],r[I.depth],r[I.ground]):null);
  const wp=near(WP,ll.lat,ll.lng,1000);
- const cand=[...nb.filter(x=>x.r[x.I.kind]==='wt'?x.d<=1000&&x.eq!=null:x.r[x.I.kind]==='sh'&&x.d<=250).map(x=>x.r[x.I.kind]==='sh'?x.r[x.I.min]:x.eq),
-  ...nn.filter(x=>x.eq!=null).map(x=>x.eq),...wp.filter(x=>x.d<=250&&x.r[x.I.k]==='w'&&x.r[x.I.depth]!=null).map(x=>x.r[x.I.depth])],shal=cand.length?Math.min(...cand):null;
+ const ev=nb.filter(x=>x.r[x.I.kind]==='wt'&&x.d<=1000&&x.eq!=null).map(x=>x.eq).sort((a,b)=>a-b),
+  q25=a=>{const h=(a.length-1)*.25,i=Math.floor(h);return a[i]+(a[Math.min(i+1,a.length-1)]-a[i])*(h-i)},
+  nbe=ev.length?{q:q25(ev),lo:ev[0],hi:ev[ev.length-1],n:ev.length}:null,shal=nbe?nbe.q:null;
+ // local water (perched or seasonal) within 250 m, shown on its own, not folded into the estimate
+ const loc=[...nb.filter(x=>x.r[x.I.kind]==='sh'&&x.d<=250&&x.r[x.I.min]!=null).map(x=>({d:x.r[x.I.min],dist:x.d,what:'a shallow/perched bore record'})),
+  ...wp.filter(x=>x.d<=250&&x.r[x.I.k]==='w'&&x.r[x.I.depth]!=null).map(x=>({d:x.r[x.I.depth],dist:x.d,what:'a WML test hole logged water'}))].sort((a,b)=>a.d-b.d)[0]||null;
  const ver=v.dmin>=rq+e.medae?['v-ok',`Meets ${rq.toFixed(1)} m: highest groundwater is modelled ${(v.dmin-rq).toFixed(1)} m below the requirement (typical model error ±${e.medae.toFixed(1)} m).`]:
   v.dmin>=rq?['v-mid',`Marginal: modelled highest groundwater meets ${rq.toFixed(1)} m by only ${(v.dmin-rq).toFixed(1)} m, inside the typical model error (±${e.medae.toFixed(1)} m). Confirm on site.`]:
   ['v-bad',`Does not meet ${rq.toFixed(1)} m: highest groundwater is modelled at ${v.dmin.toFixed(1)} m. Expect groundwater within the required separation.`];
@@ -355,17 +362,17 @@ function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)m
  $('#out').innerHTML=`<p class="place"><b>${place}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA${Z} ${E.toFixed(0)} E ${N.toFixed(0)} N · ${esc(v.sheet)} sheet</p>
   <div class="read"><div><div class="big">${v.dmin.toFixed(1)}<small>m</small></div><div class="sub">to the highest recorded groundwater</div><div class="sub">±${e.medae.toFixed(1)} m typical model error</div>${BYNAME[v.sheet]?.tier==='ov'?'<div class="sub refine">Coarse preview, sharpening…</div>':''}</div>
    ${logSVG(v,rq,e,shal)}</div>
-  <dl class="kv"><dt>Highest since 2000</dt><dd>${v.d2000.toFixed(1)} m</dd><dt>Lowest recorded</dt><dd>${v.dmax.toFixed(1)} m</dd><dt>Shallowest record within 1 km</dt><dd>${shal==null?'none':shal.toFixed(1)+' m'}</dd></dl>
+  <dl class="kv"><dt>Highest since 2000</dt><dd>${v.d2000.toFixed(1)} m</dd><dt>Lowest recorded</dt><dd>${v.dmax.toFixed(1)} m</dd><dt>Bores within 1 km imply</dt><dd>${nbe?`${nbe.q.toFixed(1)} m<div class="sub">${nbe.n>1?`${nbe.lo.toFixed(1)}–${nbe.hi.toFixed(1)} m, ${nbe.n} bores`:'1 bore'}</div>`:'no bores'}</dd></dl>
   <div id="reqslot"></div>
-  <div class="verdict ${ver[0]}">${ver[1]}</div>${shal!=null&&shal<rq?`<div class="verdict v-bad">A record within 1 km implies water at about ${shal.toFixed(1)} m at this site (adjusted for ground level), shallower than ${rq.toFixed(1)} m.</div>`:''}
+  <div class="verdict ${ver[0]}">${ver[1]}</div>${nbe&&nbe.q<rq?`<div class="verdict v-bad">Bores within 1 km imply about ${nbe.q.toFixed(1)} m at this site${nbe.n>1?` (lower quartile of ${nbe.n})`:''}, shallower than ${rq.toFixed(1)} m.</div>`:''}${loc&&loc.d<rq?`<div class="verdict v-mid">Local water ${Math.round(loc.dist)} m away: ${loc.what} at ${loc.d.toFixed(1)} m. It may be perched or seasonal; check on site.</div>`:''}
   <dl class="kv"><dt>Watertable (highest)</dt><dd>${(g-v.dmin).toFixed(1)} m AHD</dd><dt>Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})</dt><dd>${g.toFixed(1)} m AHD</dd><dt>Aquifer domain</dt><dd>${esc(domName(v.dom,v.block))}</dd>
    <dt>Model error in this domain</dt><dd>±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE</dd><dt>Confidence</dt><dd>${CONF[v.conf]?.[1]||''}</dd>${v.sd!=null?`<dt>Kriging SD</dt><dd>${v.sd.toFixed(1)} m</dd>`:''}</dl>
   <div class="act"><button id="rpOpen" class="pri">Site report</button><button id="copy">Copy summary text</button><button id="link">Copy link</button></div>`;
- $('#near').innerHTML=`${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level converted to this site's ground level: site ground − (bore ground − level). Shallow/perched records are local and are not converted."))}
-  ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m counts as the shallowest nearby record. Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
-  ${sec('Driller notes and logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, converted to this site's ground level. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
+ $('#near').innerHTML=`${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level carried to this site along the model's shape: model at the site + (bore level − model at the bore), so the watertable follows the ground as the model does rather than staying flat. Shallow/perched records are local and are not carried over."))}
+  ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m is flagged as local water (it may be perched or seasonal). Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
+  ${sec('Driller notes and logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, carried to this site the same way as bore levels. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
  $('#reqslot').replaceWith($('#reqbox'));
- Object.assign(last,{E,N,Z,v,e,shal,nb,nn,rq,ver});writeHash();
+ Object.assign(last,{E,N,Z,v,e,shal,nbe,loc,nb,nn,rq,ver});writeHash();
  $('#rpOpen').onclick=()=>openReport();$('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
  $('#copy').onclick=()=>{const t=summary(last);navigator.clipboard.writeText(t).then(()=>{$('#copy').textContent='Copied'},()=>{$('#copy').textContent='Copy blocked: select text below';$('#out').insertAdjacentHTML('beforeend',`<pre style="white-space:pre-wrap;font-size:12px">${esc(t)}</pre>`)})}}
 // ---------- site report: figure, log, tables and a report-ready paragraph ----------
@@ -421,10 +428,11 @@ async function logPNG(v,rq,e,shal){let s=logSVG(v,rq,e,shal).replace(/var\(--ink
  s=s.replace(/<path d="([^"]+)" fill="([^"]+)" stroke="([^"]+)"/g,(m,d,f,st)=>`<path d="${d}" fill="${f.replace(/^\s*$/,'#fff')}" stroke="${RPC.water}"`).replace(/\$\{water\}/g,RPC.water);
  const img=new Image(),u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=u});
  const K=3,cv=document.createElement('canvas');cv.width=wv*K;cv.height=hv*K;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);return{url:cv.toDataURL('image/png'),w:wv,h:hv}}
-function reportText(L_){const{v,e,E,N,nb,shal,rq}=L_,b=+$('#base').value||0,s=+$('#sep').value||0,conf=(CONF[v.conf]?.[1]||'').replace(/\s*\(.*\)/,'').toLowerCase(),cdist={1:'more than 5 km',2:'2 to 5 km',3:'less than 2 km'}[v.conf];
+function reportText(L_){const{v,e,E,N,nb,nbe,loc,rq}=L_,b=+$('#base').value||0,s=+$('#sep').value||0,conf=(CONF[v.conf]?.[1]||'').replace(/\s*\(.*\)/,'').toLowerCase(),cdist={1:'more than 5 km',2:'2 to 5 km',3:'less than 2 km'}[v.conf];
  let t=`The WML regional groundwater model (${IDX.model_version||''}) estimates the highest recorded groundwater level at the site at about ${v.dmin.toFixed(1)} m below ground level (${(v.ground-v.dmin).toFixed(1)} m AHD), ${v.d2000.toFixed(1)} m when only levels recorded since 2000 are considered, and ${v.dmax.toFixed(1)} m at the lowest recorded level. The site is in the ${domName(v.dom,v.block)} aquifer domain, where the model's typical error is ±${e.medae.toFixed(1)} m (cross-validation RMSE ${e.rmse.toFixed(1)} m), and confidence is ${conf}, with the nearest bore record ${cdist} away.`;
  const w=nb.find(x=>x.r[x.I.kind]==='wt');if(w){const{r,I}=w;t+=` The nearest watertable bore, ${r[I.ref]}${r[I.name]&&r[I.name]!==r[I.ref]?' ('+r[I.name]+')':''}, is ${Math.round(w.d)} m from the site and recorded groundwater ${r[I.min]===r[I.max]?`at ${r[I.min]} m`:`between ${r[I.min]} and ${r[I.max]} m`} below its ground level${r[I.first]&&r[I.first]!=='1900'?` (${r[I.first]===r[I.last]?r[I.first]:r[I.first]+' to '+r[I.last]})`:''}.`}
- if(shal!=null&&shal<v.dmin-0.5)t+=shal<0.05?` Records within 1 km of the site, adjusted for ground level, indicate groundwater could reach the surface, shallower than the model estimate.`:` Records within 1 km of the site, adjusted for ground level, indicate groundwater could be as shallow as about ${shal.toFixed(1)} m, shallower than the model estimate.`;
+ if(nbe&&nbe.q<v.dmin-0.5)t+=` Water levels at ${nbe.n>1?`${nbe.n} bores`:'one bore'} within 1 km, carried to the site along the model's shape, imply groundwater at about ${nbe.q<0.05?'the ground surface':nbe.q.toFixed(1)+' m'}${nbe.n>1?` (lower quartile; range ${nbe.lo.toFixed(1)} to ${nbe.hi.toFixed(1)} m)`:''}, shallower than the model estimate.`;
+ if(loc)t+=` Within 250 m, ${loc.what} at ${loc.d.toFixed(1)} m${loc.what.startsWith('a WML')?'':' below ground'}; this may be perched or seasonal water.`;
  const d=v.dmin-rq;t+=` For a base of land application area or footing at ${b.toFixed(1)} m and a required separation of ${s.toFixed(1)} m (${rq.toFixed(1)} m in total), the modelled highest groundwater ${d>=e.medae?`is about ${d.toFixed(1)} m deeper than required, outside the typical model error`:d>=0?`meets the requirement by only ${d.toFixed(1)} m, within the typical model error, so groundwater should be confirmed on site`:`is about ${(-d).toFixed(1)} m shallower than required, so groundwater is likely within the required separation`}.`;
  return t+` These are regional screening estimates and should be confirmed by site investigation, preferably with groundwater observations in late winter or spring.`}
 let RP=null,RPN=0;
@@ -453,7 +461,7 @@ async function openReport(){if(!last?.v)return;const my=++RPN;const R=$('#report
  <div class="two"><img src="${lg.url}" width="${lg.w}" height="${lg.h}" style="width:${lg.w}px;height:${lg.h}px" alt="Depth log of modelled groundwater levels"><div>
  <table><tr><th>Level</th><th class="n">Depth (m below ground)</th><th class="n">Elevation (m AHD)</th></tr>
  <tr><td>Highest recorded</td><td class="n">${v.dmin.toFixed(1)}</td><td class="n">${(g-v.dmin).toFixed(1)}</td></tr><tr><td>Highest since 2000</td><td class="n">${v.d2000.toFixed(1)}</td><td class="n">${(g-v.d2000).toFixed(1)}</td></tr><tr><td>Lowest recorded</td><td class="n">${v.dmax.toFixed(1)}</td><td class="n">${(g-v.dmax).toFixed(1)}</td></tr>
- <tr><td>Typical model error</td><td class="n">±${e.medae.toFixed(1)}</td><td class="n">RMSE ${e.rmse.toFixed(1)}</td></tr><tr><td>Confidence</td><td class="n" colspan="2">${esc(conf)}</td></tr></table>
+ ${L_.nbe?`<tr><td>Bores within 1 km imply${L_.nbe.n>1?' (lower quartile)':''}</td><td class="n">${L_.nbe.q.toFixed(1)}</td><td class="n">${(g-L_.nbe.q).toFixed(1)}</td></tr>`:''}<tr><td>Typical model error</td><td class="n">±${e.medae.toFixed(1)}</td><td class="n">RMSE ${e.rmse.toFixed(1)}</td></tr><tr><td>Confidence</td><td class="n" colspan="2">${esc(conf)}</td></tr></table>
  <p class="cap">Table 1. Modelled groundwater levels at the site. Figure 2 (left) shows the same levels against the required separation.</p>
  <div class="rp-chk" style="border-color:${vc[0]};color:${vc[0]}">Required depth ${rq.toFixed(1)} m (base ${b.toFixed(1)} m + separation ${s.toFixed(1)} m): ${vc[1]}.</div></div></div>
  <h2>Groundwater records near the site</h2>
@@ -475,11 +483,11 @@ $('#rpPrint').onclick=()=>print();$('#rpWord').onclick=copyWord;
 $('#rpPng').onclick=()=>{if(!RP)return;const a=document.createElement('a');a.href=RP.figURL;a.download=`groundwater_${(RP.site||'site').replace(/[^a-z0-9]+/gi,'_').slice(0,40)}.png`;a.click()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#report').hidden)$('#rpClose').click()});
 
-function summary({v,e,E,N,Z,nb,nn,shal}){
+function summary({v,e,E,N,Z,nb,nn,nbe,loc}){
  let t=`Groundwater (desktop): The WML regional groundwater model (${IDX.model_version||''}, built from Bureau of Meteorology / DWER, DPIRD and Water Corporation bore records to April 2026, and WAMEX company drill-hole water levels) gives a depth to the highest recorded groundwater level of about ${v.dmin.toFixed(1)} m below ground at the site (MGA zone ${Z} ${E.toFixed(0)} E, ${N.toFixed(0)} N), ${v.d2000.toFixed(1)} m based on levels since 2000, and ${v.dmax.toFixed(1)} m at the lowest recorded level, in the ${domName(v.dom,v.block)} domain. Typical model error in this domain is ±${e.medae.toFixed(1)} m (cross-validation RMSE ${e.rmse.toFixed(1)} m); confidence is ${(CONF[v.conf]?.[1]||'').toLowerCase()}.`;
  const b=nb.find(x=>x.r[x.I.kind]==='wt')||nb.find(x=>x.r[x.I.kind]==='sh');if(b){const{r,I}=b;t+=` The nearest bore with a recorded level is ${r[I.ref]} (${r[I.name]}${r[I.ag]?', '+r[I.ag]:''}), ${Math.round(b.d)} m away, with a level of ${r[I.min]}${r[I.max]!==r[I.min]?'–'+r[I.max]:''} m below its ground.`}
  const ns=nn.find(x=>x.r[x.I.code]==='S');if(ns)t+=` Drillers' notes for bore ${ns.r[ns.I.ref]} (${Math.round(ns.d)} m away${ns.r[ns.I.year]?', '+ns.r[ns.I.year]:''}) record water struck at ${ns.r[ns.I.depth].toFixed(1)} m (${ns.r[ns.I.rec]}).`;
- if(shal!=null)t+=` Records within 1 km imply groundwater as shallow as about ${shal.toFixed(1)} m at the site.`;
+ if(nbe)t+=` Water levels at ${nbe.n>1?nbe.n+' bores':'one bore'} within 1 km, carried to the site along the model's shape, imply about ${nbe.q.toFixed(1)} m${nbe.n>1?` (lower quartile; range ${nbe.lo.toFixed(1)}–${nbe.hi.toFixed(1)} m)`:''}.`;if(loc)t+=` Within 250 m, ${loc.what} at ${loc.d.toFixed(1)} m (possibly perched or seasonal).`;
  return t+` These are regional screening values and are to be confirmed by site investigation (groundwater observations, preferably in late winter / spring).`}
 
 // ---------- overlays ----------
