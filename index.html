@@ -237,7 +237,7 @@ for(const [p,z] of [['base',150],['hill',250],['model',300],['roads',340],['hydr
 map.attributionControl.setPrefix(false).addAttribution('Groundwater model © WML · Address search © OpenStreetMap contributors');
 // background maps: both CC BY 4.0, free for commercial use with attribution
 const BASE={topo:L.tileLayer('https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/tile/{z}/{y}/{x}',{pane:'base',maxNativeZoom:16,maxZoom:17,attribution:'Base map © Geoscience Australia (CC BY 4.0), incl. © OpenStreetMap contributors'}),
- sat:L.tileLayer.wms('https://ows.dea.ga.gov.au/',{pane:'base',layers:'ga_ls8cls9c_gm_cyear_3',format:'image/jpeg',version:'1.3.0',time:'2024-01-01',maxZoom:17,attribution:'Imagery © Geoscience Australia, Digital Earth Australia Landsat geomedian 2024 (CC BY 4.0)'})};
+ sat:L.tileLayer.wms('https://ows.dea.ga.gov.au/',{pane:'base',layers:'ga_ls8cls9c_gm_cyear_3',format:'image/png',version:'1.3.0',time:'2024-01-01',maxZoom:17,attribution:'Imagery © Geoscience Australia, Digital Earth Australia Landsat geomedian 2024 (CC BY 4.0)'})};
 let bm='topo';const setBase=k=>{bm=k;for(const x in BASE)BASE[x].remove();if(BASE[k])BASE[k].addTo(map);document.querySelectorAll('#basemaps input').forEach(i=>i.checked=i.value===k);$('#map').classList.toggle('sat',k==='sat');writeHash()};
 const BLK=k=>IDX?.blocks[k]||{domains:{},cv_by_domain:{},cv:{rmse:5,medae:2}}, domName=(d,k)=>BLK(k).domains[d]||'';
 const err=(d,k)=>{const b=BLK(k),c=b.cv_by_domain[domName(d,k)]||b.cv;return{rmse:c.rmse,medae:c.medae}};
