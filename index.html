@@ -92,6 +92,8 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 #status2{display:none;font-size:12px;color:var(--mute);margin:0 0 6px}
 .seg{display:grid;gap:2px}.seg label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer}.seg input{width:18px;height:18px;margin:0;accent-color:#141413}
 .act{flex-wrap:wrap}.act button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* low coastal flats inside the coastline with no model value */
+.legflat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);margin-top:5px}.legflat i{width:16px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,#d9d7d0 0 3px,#c2c0b8 3px 4px)}
 /* report view */
 .rp-bar{position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#141413;color:#fff;flex-wrap:wrap}
 .rp-bar b{font-size:14px;margin-right:auto}
@@ -161,7 +163,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 </div>
 <div class="wrap">
 <div id="map" role="application" aria-label="Map"></div>
-<div class="legendbox" id="legendbox"><div class="cap" id="legcap"></div><div id="legend" class="legend"></div></div>
+<div class="legendbox" id="legendbox"><div class="cap" id="legcap"></div><div id="legend" class="legend"></div><div class="legflat"><i></i>Tidal or salt flat: not modelled</div></div>
 <div id="layers" hidden>
   <h3>On the map</h3>
   <div class="chk">
@@ -281,7 +283,7 @@ function clipPanes(){if(!LAND)return;const S=256*2**map.getZoom(),k=.5/(Math.PI*
   vb=map.getBounds().pad(1.2),box=[pb.min.x-o.x-w,pb.min.y-o.y-h,pb.max.x-o.x+w,pb.max.y-o.y+h];box.ll=[vb.getWest(),vb.getSouth(),vb.getEast(),vb.getNorth()];
  const d=landPath(k*S,.5*S-o.x,-k*S,.5*S-o.y,box),v=d?`path(evenodd,'${d}')`:'polygon(0 0,0 0,0 0)';
  for(const p of ['model','hill']){const st=map.getPane(p).style;st.clipPath=v;st.webkitClipPath=v}}
-const panesVis=v=>{for(const p of ['model','hill'])map.getPane(p).style.visibility=v?'':'hidden'};
+let SMOK=false;const panesVis=v=>{map.getPane('hill').style.visibility=v?'':'hidden';map.getPane('model').style.visibility=v&&!SMOK?'':'hidden'};
 map.on('zoomstart',()=>panesVis(false));map.on('zoomend',()=>{clipPanes();panesVis(true)});map.on('moveend viewreset resize',clipPanes);
 function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;
  const cx=cv.getContext('2d'),px=new Uint8ClampedArray(n*4),R10=req()*10,arr=s[mode==='d2000'||mode==='dmax'?mode:'dmin'];
@@ -305,10 +307,11 @@ const SM=document.createElement('canvas');SM.className='leaflet-zoom-animated';S
 const smooth=()=>{if(!smQ)smQ=requestAnimationFrame(smoothDraw)};
 function smoothDraw(){smQ=0;const sz=map.getSize();if(!sz.x||!sz.y)return;const pw=Math.round(sz.x/2),ph=Math.round(sz.y/2),W=sz.x+2*pw,H=sz.y+2*ph;   // half a view of margin each side, so zooming out one level or panning still shows smooth colours
  if(SM.width!==W||SM.height!==H){SM.width=W;SM.height=H}
- const cx=SM.getContext('2d'),im=cx.createImageData(W,H),D=im.data,S=256*2**map.getZoom(),k=.5/(Math.PI*6378137),pb0=map.getPixelBounds(),pb={min:{x:pb0.min.x-pw,y:pb0.min.y-ph}},mpp=1/(k*S);
+ const cx=SM.getContext('2d'),im=cx.createImageData(W,H),D=im.data,FL=!!LAND,S=256*2**map.getZoom(),k=.5/(Math.PI*6378137),pb0=map.getPixelBounds(),pb={min:{x:pb0.min.x-pw,y:pb0.min.y-ph}},mpp=1/(k*S);
  const tl=map.containerPointToLayerPoint([-pw,-ph]);L.DomUtil.setPosition(SM,tl);SMB=L.latLngBounds(map.containerPointToLatLng([-pw,H-ph]),map.containerPointToLatLng([W-pw,-ph]));
  const R10=req()*10,isS=mode==='sse',isC=mode==='conf',key=mode==='d2000'||mode==='dmax'?mode:'dmin',
   sse=[SSEC.ok,SSEC.mid,SSEC.bad].map(x=>hex(x[0])),conf=[0,1,2,3].map(q=>hex(CONF[q]?.[0]||'#ffffff'));
+ if(FL)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=(y*W+x)*4,h=(x+y)%4===0;D[p]=h?194:217;D[p+1]=h?192:215;D[p+2]=h?184:208;D[p+3]=255}   // hatched grey: land with no model value (tidal / salt flats below the model's sea level cut); sea is masked off below
  const LUTN=BINS[10]|0,LUT=new Uint8Array(LUTN);for(let x=0,kk=0;x<LUTN;x++){while(kk<10&&x>=BINS[kk+1])kk++;LUT[x]=kk}
  for(const s of SHEETS){if(!s.dmin)continue;const m=s.meta;
   const[w,so,e,n]=m.sheet,a=map.latLngToContainerPoint([n,w]).add([pw,ph]),b=map.latLngToContainerPoint([so,e]).add([pw,ph]);
@@ -322,10 +325,10 @@ function smoothDraw(){smQ=0;const sz=map.getSize();if(!sz.x||!sz.y)return;const 
     if(isC){let c;if(V[q0]!==65535&&(c=F[q0]&3)){sw+=w0;sv+=w0*c}if(V[q1]!==65535&&(c=F[q1]&3)){sw+=w1;sv+=w1*c}if(V[q2]!==65535&&(c=F[q2]&3)){sw+=w2;sv+=w2*c}if(V[q3]!==65535&&(c=F[q3]&3)){sw+=w3;sv+=w3*c}}
     else{const B_=isS?V:A;if(V[q0]!==65535){sw+=w0;sv+=w0*B_[q0]}if(V[q1]!==65535){sw+=w1;sv+=w1*B_[q1]}if(V[q2]!==65535){sw+=w2;sv+=w2*B_[q2]}if(V[q3]!==65535){sw+=w3;sv+=w3*B_[q3]}
      if(isS)bq=tx<.5?(ty<.5?q0:q2):(ty<.5?q1:q3)}
-    if(sw<.5)continue;const v=sv/sw;let c;
+    if(sw<(FL?.25:.5))continue;const v=sv/sw;let c;
     if(isC)c=conf[Math.round(v)];else if(isS){const ee=E10[F[bq]>>4];c=sse[v>=R10+ee?0:v>=R10?1:2]}else c=CRGB[v>=LUTN?10:LUT[v|0]];
-    const p=(py*W+px)*4;D[p]=c[0];D[p+1]=c[1];D[p+2]=c[2];D[p+3]=255}}}
- cx.putImageData(im,0,0);
+    const p=(py*W+px)*4;if(FL&&sw<.75){const t=(sw-.25)*2;D[p]=D[p]+(c[0]-D[p])*t;D[p+1]=D[p+1]+(c[1]-D[p+1])*t;D[p+2]=D[p+2]+(c[2]-D[p+2])*t}else{D[p]=c[0];D[p+1]=c[1];D[p+2]=c[2]}D[p+3]=255}}}   // soft edge against the flats
+ cx.putImageData(im,0,0);if(!SMOK){SMOK=true;map.getPane('model').style.visibility='hidden'}   // sheet images are only a stand-in until the smooth layer has drawn
  if(LAND){const o=map.getPixelOrigin(),box=[0,0,W,H];box.ll=[SMB.getWest(),SMB.getSouth(),SMB.getEast(),SMB.getNorth()];   // keep land only (coast and tidal rivers)
   const d=landPath(k*S,.5*S-o.x-tl.x,-k*S,.5*S-o.y-tl.y,box);cx.globalCompositeOperation='destination-in';cx.fillStyle='#000';cx.fill(new Path2D(d||'M0 0Z'),'evenodd');cx.globalCompositeOperation='source-over'}}
 map.on('moveend zoomend resize',smooth);
