@@ -1250,13 +1250,14 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?g
   <label class="lotsw"><input type="checkbox" id="lotOn"${LOTMODE?' checked':''}> Use the whole lot</label><p class="sub" id="lotInfo"${LOTMODE?'':' hidden'}>Finding the lot…</p>
   <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':`<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>`}</div>
   ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD</div></dd></dl>`:''}
-  <h2 style="margin-top:14px">Distances ${LOTMODE?'from the lot':'from the site'}</h2><div class="swl" id="dist"><p class="sub">Measuring…</p></div>
+  ${VIEW==='desk'?`<h2 style="margin-top:14px">Key findings ${LOTMODE?'for the lot':'at this point'}</h2><div class="swl" id="keyf"><p class="sub">Checking…</p></div>`:`<h2 style="margin-top:14px">Distances ${LOTMODE?'from the lot':'from the site'}</h2><div class="swl" id="dist"><p class="sub">Measuring…</p></div>`}
   ${genHTML(VIEW==='swra'?'sse':'desk',false)}`;
  $('#lotOn').onchange=e=>{LOTMODE=e.target.checked;if(!LOTMODE){LOTSEL=null;drawLot()}writeHash();viewPanel(ll,label)};$('#rpSse').onclick=()=>openReport('sse');
  $('#rpDesk').onclick=()=>openReport('desk');$('#rpOpen').onclick=()=>openReport('gw');if(!v){$('#rpOpen').disabled=$('#rpDesk').disabled=$('#rpSse').disabled=true}
  $('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
  let lot=null;if(lotP){lot=await lotP;if(tok!==_idTok)return;LOTSEL=lot;drawLot();$('#lotInfo').textContent=lot?`${lot.address||'Lot'}${lot.lot_number?` (Lot ${lot.lot_number})`:''} · ${lot.area.toLocaleString('en-AU')} m²`:'No lot found at this point; using the point.'}
- runDistances(ll,lot).then(D=>{if(tok!==_idTok||!$('#dist'))return;$('#dist').innerHTML=distRows(D,!!lot).map(([l,d,i])=>`<div><span>${esc(l)}</span><b>${esc(d)}</b>${i?` <i>· ${esc(i)}</i>`:''}</div>`).join('')}).catch(()=>{$('#dist')&&($('#dist').innerHTML='<p class="sub">Distances could not be measured. Tap the map again.</p>')});
+ if(VIEW==='desk')keyFindings(ll,lot).then(h=>{if(tok===_idTok&&$('#keyf'))$('#keyf').innerHTML=h}).catch(()=>{$('#keyf')&&($('#keyf').innerHTML='<p class="sub">Key findings could not be checked. Tap the map again.</p>')});
+ else runDistances(ll,lot).then(D=>{if(tok!==_idTok||!$('#dist'))return;$('#dist').innerHTML=distRows(D,!!lot).map(([l,d,i])=>`<div><span>${esc(l)}</span><b>${esc(d)}</b>${i?` <i>· ${esc(i)}</i>`:''}</div>`).join('')}).catch(()=>{$('#dist')&&($('#dist').innerHTML='<p class="sub">Distances could not be measured. Tap the map again.</p>')});
  if(!ids.length)return;const R_=await identifyAt(ll,ids,lot);if(tok!==_idTok||!$('#idl'))return;
  const hits=R_.filter(r=>r.feats.length),fail=R_.filter(r=>r.failed),by=new Map();for(const r of hits){const k=r.o[0];if(!by.has(k))by.set(k,{o:r.o,rows:[]});by.get(k).rows.push(...r.feats.map(a=>featHTML(k,r.m,a)))}
  $('#idl').innerHTML=(by.size?[...by.values()].map(({o,rows})=>`<h3>${esc(o[2])}</h3>${[...new Set(rows)].slice(0,4).join('')}`).join(''):`<p class="sub">${VIEW==='swra'?'None of the SPP 2.9 Water layers is mapped at this point.':'None of the layers you have on is mapped at this point.'}</p>`)
@@ -1417,6 +1418,25 @@ async function downloadWord(W,title,site){const bt=W.document.getElementById('rp
     footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:`${title} · ${site} · page `,size:16,color:GREY}),new TextRun({children:[PageNumber.CURRENT],size:16,color:GREY})]})]})},children:kids}]});
   const blob=await Packer.toBlob(doc),a=W.document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${title} ${site}`.replace(/[^A-Za-z0-9 ._-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90)+'.docx';W.document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);bt.textContent='Downloaded'}
  catch(e){bt.textContent='Word download failed';console.error(e)}finally{bt.disabled=false;setTimeout(()=>{bt.textContent=t0},2500)}}
+
+// Desktop study panel: the main desktop-study findings for the lot or point, from a subset of the report's lookups
+const KF_LAYERS=['Geology 1:500K Cenozoic','Geology 1:100K Bedrock','WA Soil Groups','Soil Landscape (Best Available)',...ASSR.map(a=>'ASS Risk '+a[1]),'Perth Depth to Groundwater Contours','Groundwater Salinity',
+ 'Local Planning Scheme Zones','Bushfire Prone Areas','Floodplain Area','Floodplain 1 in 100 AEP','Floodplain Development Control','Public Drinking Water Source Area','Aboriginal Heritage Register','Contaminated Sites'];
+async function keyFindings(ll,lot){const raw={};await Promise.all(QL.filter(q=>KF_LAYERS.includes(q[0])).map(async q=>{raw[q[0]]=await slipQuery(q,ll,lot)}));
+ const S=buildStudy(raw,ll).sections,no='<i>Not mapped</i>',bad=k=>KF_LAYERS.filter(n=>(SECTION_LAYERS[k]||[]).includes(n)).some(n=>raw[n]&&!raw[n].success),row=(t,v,k)=>`<div><span>${t}</span>${k&&bad(k)?'<i>Could not check</i>':v}</div>`,B=x=>`<b>${esc(x)}</b>`;
+ const g=S.geology,so=S.soils,a=S.acid_sulfate_soils,gw=S.groundwater,z=S.zoning,h=S.aboriginal_heritage,c=S.contamination,w=S.water_resources,f=S.flooding;
+ return row('Surface geology',g.surficial?B(g.surficial.unit_name)+(g.surficial.code?` <i>· ${esc(g.surficial.code)}</i>`:''):g.bedrock?`${B(g.bedrock.unit_name)} <i>· bedrock, no Cenozoic cover mapped</i>`:no,'geology')
+  +row('Soil',so.soil_group||so.map_unit_name?B(so.soil_group||so.map_unit_name)+(so.map_unit_name&&so.soil_group?` <i>· ${esc(so.map_unit_name)}</i>`:''):no,'soils')
+  +row('Acid sulfate soils',a.risk_class?B(`Class ${a.risk_class}`)+` <i>· ${esc(a.risk_class===1?'high to moderate risk within 3 m':'moderate to low within 3 m, high to moderate beyond 3 m')}</i>`:'<i>No risk class mapped</i>','acid_sulfate_soils')
+  +(gw.depth_to_groundwater_m?row('Mapped depth to groundwater',B(`${g_(gw.depth_to_groundwater_m.min)} m minimum`)+' <i>· DWER 2019 contours</i>'):'')
+  +(last?.v?row('Modelled highest groundwater',B(`${last.v.dmin.toFixed(1)} m below ground`)+` <i>· WML model ±${err(last.v.dom,last.v.block).medae.toFixed(1)} m</i>`):'')
+  +row('Groundwater salinity',S.gw_salinity.salinity_range?B(S.gw_salinity.salinity_range+' mg/L TDS'):no,'gw_salinity')
+  +row('Zoning',z.zone?B(z.zone)+(z.scheme?` <i>· ${esc(z.scheme)}</i>`:''):no,'zoning')
+  +row('Bushfire prone area',S.bushfire.in_bpa?B('Yes')+(raw['Bushfire Prone Areas']?.features?.[0]?.planningarea?` <i>· ${esc(raw['Bushfire Prone Areas'].features[0].planningarea)}</i>`:''):'<i>No</i>','bushfire')
+  +row('Flooding',f.in_floodplain?B('In DWER mapped floodplain')+` <i>· ${esc(f.zone.split(';')[0])}</i>`:'<i>Not in DWER floodplain mapping</i>','flooding')
+  +row('Drinking water source area',w.in_pdwsa?B(tc_(w.pdwsa_name||'Yes'))+(w.pdwsa_priority?` <i>· ${esc(w.pdwsa_priority)}</i>`:''):'<i>No</i>','water_resources')
+  +row('Aboriginal heritage, within 1 km',h.sites_nearby?B(`${h.sites_nearby} registered place${h.sites_nearby>1?'s':''}`):'<i>None registered</i>','aboriginal_heritage')
+  +row('Contaminated sites, within 500 m',c.sites_nearby?B(`${c.sites_nearby} parcel${c.sites_nearby>1?'s':''}`)+` <i>· ${esc([...new Set(c.sites.map(x=>x.classification).filter(Boolean))].join('; '))}</i>`:'<i>None on the public database</i>','contamination')}
 
 {const q0=query;query=function(ll,label){q0(ll,label);if(VIEW!=='wt'&&IDX)viewPanel(ll,label)}}
 
