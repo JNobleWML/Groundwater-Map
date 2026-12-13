@@ -22,7 +22,7 @@ button,input,select{font:inherit;color:inherit}
 .brand{display:flex;flex-direction:column;line-height:1.1;flex:none}
 .brand b{font-size:16px;font-weight:700;letter-spacing:-.01em}
 .brand span{font-size:11px;color:var(--mute)}
-.find{display:flex;flex:1 1 280px;max-width:420px;height:36px;border:1px solid var(--rule);border-radius:18px;background:var(--plane);overflow:hidden}
+.find{display:flex;flex:1 1 280px;min-width:190px;max-width:420px;height:36px;border:1px solid var(--rule);border-radius:18px;background:var(--plane);overflow:hidden}
 .find input{flex:1;border:0;background:none;padding:0 14px;font-size:15px;outline:none}
 .find:focus-within{outline:3px solid var(--acc);outline-offset:1px}
 .find button{border:0;background:none;padding:0 14px;font-weight:600;cursor:pointer}
@@ -34,6 +34,8 @@ body:not(.v-desk) .only-desk,body:not(.v-swra) .only-swra{display:none}
 .swl{margin:6px 0 4px;font-size:14px}.swl div{padding:7px 0;border-top:1px solid var(--rule)}.swl div:last-child{border-bottom:1px solid var(--rule)}
 .swl span{display:block;font-size:12.5px;color:var(--mute);margin-bottom:1px}.swl b{font-weight:600}.swl i{font-style:normal;color:var(--mute)}
 .act button.lnk{flex:1 1 40%;height:30px;border:0;background:none;color:var(--mute);font-weight:500;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.lotsw{display:flex;align-items:center;gap:8px;font-size:14px;margin:12px 0 0;cursor:pointer}.lotsw input{width:18px;height:18px;margin:0;accent-color:#141413}
+.idl a,.swl a,.rp a{color:inherit;text-underline-offset:2px}
 .idl{margin:6px 0 0}.idl h3{font-size:13px;font-weight:600;margin:12px 0 2px}.idl .f{font-size:13.5px;margin:0 0 6px;padding-left:10px;border-left:2px solid var(--rule)}.idl .f b{font-weight:600}.idl .f span{color:var(--mute)}
 #mode button{border:0;background:none;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--mute)}
 #mode button[aria-pressed=true]{background:var(--acc);color:#141413;font-weight:600}
@@ -101,7 +103,9 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 .leaflet-container{font:inherit}
 .leaflet-control-zoom{border:1px solid var(--rule)!important;border-radius:10px!important;overflow:hidden}
 .lbl{white-space:nowrap;background:none;border:0;box-shadow:none;font-size:11px;font-weight:600;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff}
-.brand{max-width:300px}.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand{max-width:300px}
+@media (max-width:1320px) and (min-width:901px){#mode button,#view button{padding:5px 8px}.bar{gap:10px}.brand{max-width:150px}.brand b{font-size:14px}}
+@media (max-width:1080px) and (min-width:901px){.brand{display:none}}.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #status2{display:none;font-size:12px;color:var(--mute);margin:0 0 6px}
 .seg{display:grid;gap:2px}.seg label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer}.seg input{width:18px;height:18px;margin:0;accent-color:#141413}
 .act{flex-wrap:wrap}.act button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -167,7 +171,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 }
 @media(prefers-reduced-motion:reduce){#panel{transition:none}}
 .leaflet-control-attribution{font-size:10.5px;line-height:1.4;max-width:calc(100vw - 24px)}
-</style></head><body>
+</style></head><body class="v-wt">
 <div class="bar">
   <div class="brand"><b>WA groundwater screening</b><span id="status">Loading…</span></div>
   <form class="find" role="search" onsubmit="return false"><input id="q" list="places" placeholder="Address, town, lat lon or MGA50 E N" autocomplete="off" aria-label="Find a site"><button id="go" type="submit">Find</button></form>
@@ -310,7 +314,8 @@ function clipPanes(){if(!LAND)return;const S=256*2**map.getZoom(),k=.5/(Math.PI*
  for(const p of ['model','hill']){const st=map.getPane(p).style;st.clipPath=v;st.webkitClipPath=v}}
 let SMOK=false;const panesVis=v=>{map.getPane('hill').style.visibility=v?'':'hidden';map.getPane('model').style.visibility=v&&!SMOK?'':'hidden'};
 map.on('zoomstart',()=>panesVis(false));map.on('zoomend',()=>{clipPanes();panesVis(true)});map.on('moveend viewreset resize',clipPanes);
-function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;
+const DEPTH_ON=()=>document.getElementById('lDepth')?.checked!==false;
+function render(s){if(!DEPTH_ON()){s.dirty=true;return}s.dirty=false;const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas');cv.width=m.nx;cv.height=m.ny;
  const cx=cv.getContext('2d'),px=new Uint8ClampedArray(n*4),R10=req()*10,arr=s[mode==='d2000'||mode==='dmax'?mode:'dmin'];
  const sse=[SSEC.ok,SSEC.mid,SSEC.bad].map(x=>hex(x[0])),conf=[0,1,2,3].map(k=>hex(CONF[k]?.[0]||'#ffffff')),E10=Array.from({length:32},(_,d)=>err(d,m.block).medae*10);
  for(let i=0;i<n;i++){const v=s.dmin[i];if(v===65535)continue;let c;
@@ -321,7 +326,7 @@ function render(s){const m=s.meta,n=m.nx*m.ny,cv=document.createElement('canvas'
  cx.putImageData(new ImageData(dilate(bleed(px,m,bleedK(s)),m.nx,m.ny,dilK(s)),m.nx,m.ny),0,0);const PB=L.latLngBounds(m.bounds);
  smooth();cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.url;s.url=u;if(s.ov){s.ov.setUrl(u);s.ov.setBounds(PB)}else{s.ov=L.imageOverlay(u,PB,{pane:'model'});if(nearView(m.bounds))s.ov.addTo(map);queueMicrotask(cull)}if(old)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
 const nearView=(b)=>map.getBounds().pad(0.5).intersects(b);
-function cull(){const V=map.getBounds().pad(0.5),mpp=40075016.7/256/2**map.getZoom();for(const s of SHEETS){const on=V.intersects(L.latLngBounds(s.meta.bounds));for(const o of [s.ov,s.hov])if(o){if(on&&!map.hasLayer(o))o.addTo(map);else if(!on&&map.hasLayer(o))o.remove();
+function cull(){if(!DEPTH_ON()){for(const s of SHEETS)for(const o of [s.ov,s.hov])if(o&&map.hasLayer(o))o.remove();return}const V=map.getBounds().pad(0.5),mpp=40075016.7/256/2**map.getZoom();for(const s of SHEETS){const on=V.intersects(L.latLngBounds(s.meta.bounds));for(const o of [s.ov,s.hov])if(o){if(on&&!map.hasLayer(o))o.addTo(map);else if(!on&&map.hasLayer(o))o.remove();
   const el=o.getElement?.();if(el)el.style.imageRendering=s.meta.px/mpp<3?'pixelated':''}}}   // cells under ~3 screen px: no smoothing, which otherwise fades sheet edges into 1 px seams   // sheets far off screen are detached so the browser doesn't composite ~170 large images on every pan
 map.on('moveend',cull);
 const renderAll=()=>{legend();SHEETS.forEach(s=>s.dmin&&render(s));smooth()};
@@ -330,7 +335,7 @@ const renderAll=()=>{legend();SHEETS.forEach(s=>s.dmin&&render(s));smooth()};
 // and wherever cells are smaller than ~1.5 screen px, where they are already finer than the screen).
 const SM=document.createElement('canvas');SM.className='leaflet-zoom-animated';SM.style.cssText='position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0';map.getPane('smooth').appendChild(SM);let smQ=0,SMB=null;
 const smooth=()=>{if(!smQ)smQ=requestAnimationFrame(smoothDraw)};
-function smoothDraw(){smQ=0;const sz=map.getSize();if(!sz.x||!sz.y)return;const pw=Math.round(sz.x/2),ph=Math.round(sz.y/2),W=sz.x+2*pw,H=sz.y+2*ph;   // half a view of margin each side, so zooming out one level or panning still shows smooth colours
+function smoothDraw(){smQ=0;if(!DEPTH_ON())return;const sz=map.getSize();if(!sz.x||!sz.y)return;const pw=Math.round(sz.x/2),ph=Math.round(sz.y/2),W=sz.x+2*pw,H=sz.y+2*ph;   // half a view of margin each side, so zooming out one level or panning still shows smooth colours
  if(SM.width!==W||SM.height!==H){SM.width=W;SM.height=H}
  const cx=SM.getContext('2d'),im=cx.createImageData(W,H),D=im.data,FL=!!LAND,S=256*2**map.getZoom(),k=.5/(Math.PI*6378137),pb0=map.getPixelBounds(),pb={min:{x:pb0.min.x-pw,y:pb0.min.y-ph}},mpp=1/(k*S);
  const tl=map.containerPointToLayerPoint([-pw,-ph]);L.DomUtil.setPosition(SM,tl);SMB=L.latLngBounds(map.containerPointToLatLng([-pw,H-ph]),map.containerPointToLatLng([W-pw,-ph]));
@@ -360,7 +365,7 @@ map.on('moveend zoomend resize',smooth);
 map.on('zoomanim',e=>{if(SMB)L.DomUtil.setTransform(SM,map._latLngBoundsToNewLayerBounds(SMB,e.zoom,e.center).min,map.getZoomScale(e.zoom))});
 const BYNAME={},ovMeta=(m,o=m.ov)=>{P=L.CRS.EPSG3857,a=P.unproject(L.point(m.x0,m.y1)),b=P.unproject(L.point(m.x0+o.nx*o.px,m.y1-o.ny*o.px));
  return Object.assign({},m,{nx:o.nx,ny:o.ny,px:o.px,bounds:[[b.lat,a.lng],[a.lat,b.lng]]})};
-function hillshade(s,rgba){const m=s.meta,cv=document.createElement('canvas'),PB=L.latLngBounds(m.bounds);cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(dilate(bleed(rgba,m,bleedK(s)),m.nx,m.ny,dilK(s)),m.nx,m.ny),0,0);
+function hillshade(s,rgba){if(!DEPTH_ON()){s.hillData=rgba;return}s.hillData=null;const m=s.meta,cv=document.createElement('canvas'),PB=L.latLngBounds(m.bounds);cv.width=m.nx;cv.height=m.ny;cv.getContext('2d').putImageData(new ImageData(dilate(bleed(rgba,m,bleedK(s)),m.nx,m.ny,dilK(s)),m.nx,m.ny),0,0);
  cv.toBlob(b=>{cv.width=cv.height=0;const u=URL.createObjectURL(b),old=s.hurl;s.hurl=u;if(s.tier==='ov')s.ovhurl=u;if(s.hov){s.hov.setUrl(u);s.hov.setBounds(PB)}else{s.hov=L.imageOverlay(u,PB,{pane:'hill',interactive:false});if(nearView(m.bounds))s.hov.addTo(map);queueMicrotask(cull)}if(old&&old!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(old),2000)})}
 const CVER=()=>IDX.model_version+(IDX.cache_rev?'-r'+IDX.cache_rev:'');   // device cache key: bump cache_rev in index.json when data files change within a model version
 const SMALL=matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<=4||Math.min(screen.width,screen.height)<700;   // phone / small-memory device
@@ -433,10 +438,10 @@ new MutationObserver(()=>{$('#status2').textContent=$('#status').textContent}).o
 let HASH_OK=false,MORE=false;
 function writeHash(){if(!HASH_OK)return;const q=new URLSearchParams();
  if(last?.ll)q.set('s',last.ll.lat.toFixed(5)+','+last.ll.lng.toFixed(5));else{const c=map.getCenter();q.set('c',c.lat.toFixed(4)+','+c.lng.toFixed(4))}
- q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}
+ q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1');if(LOTMODE)q.set('lot','1')}
  if(last?.label&&!/^-?\d/.test(last.label))q.set('n',last.label);history.replaceState(null,'','#'+q.toString())}
 function readHash(){const q=new URLSearchParams(location.hash.slice(1)),ll=s=>{const a=(s||'').split(',').map(Number);return a.length===2&&a.every(isFinite)?L.latLng(a[0],a[1]):null};
- return{s:ll(q.get('s')),c:ll(q.get('c')),z:+q.get('z')||null,m:q.get('m'),b:q.get('b'),sep:q.get('sep'),bm:q.get('bm'),n:q.get('n'),o:q.get('o'),v:q.get('v'),d:q.get('d')}}
+ return{s:ll(q.get('s')),c:ll(q.get('c')),z:+q.get('z')||null,m:q.get('m'),b:q.get('b'),sep:q.get('sep'),bm:q.get('bm'),n:q.get('n'),o:q.get('o'),v:q.get('v'),d:q.get('d'),lot:q.get('lot')}}
 map.on('moveend',()=>writeHash());
 function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)marker.setLatLng(ll);else marker=L.circleMarker(ll,{radius:8,color:'#111',weight:3,fillColor:'#ffe600',fillOpacity:1}).addTo(map);
  const v=sample(ll),Z=mgaZ(ll.lng),[E,N]=proj4('WGS84','MGA'+Z,[ll.lng,ll.lat]);last={ll,label};
@@ -476,13 +481,13 @@ function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)m
   <dl class="kv"><dt>Watertable (highest)</dt><dd>${(g-v.dmin).toFixed(1)} m AHD</dd><dt>Confidence</dt><dd>${CONF[v.conf]?.[1]||''}</dd></dl>
   <details class="more"${MORE?' open':''}><summary>More detail</summary><dl class="kv"><dt>Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})</dt><dd>${g.toFixed(1)} m AHD</dd><dt>Aquifer domain</dt><dd>${esc(domName(v.dom,v.block))}</dd>
    <dt>Model error in this domain</dt><dd>±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE</dd>${v.sd!=null?`<dt>Kriging SD</dt><dd>${v.sd.toFixed(1)} m</dd>`:''}</dl></details>
-  <div class="act"><button id="rpOpen" class="pri">Groundwater report</button><button id="rpDesk">Desktop study</button><button id="copy" class="lnk">Copy text</button><button id="link" class="lnk">Copy link</button></div>`;
+  <div class="act"><button id="rpOpen" class="pri">Groundwater report</button><button id="rpDesk">Desktop study</button><button id="rpSse">SSE desktop</button><button id="copy" class="lnk">Copy text</button><button id="link" class="lnk">Copy link</button></div>`;
  $('#near').innerHTML=`${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level carried to this site along the model's shape: model at the site + (bore level − model at the bore), so the watertable follows the ground as the model does rather than staying flat. Shallow/perched records are local and are not carried over."))}
   ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m is flagged as local water (it may be perched or seasonal). Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
   ${sec('Driller notes and logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, carried to this site the same way as bore levels. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
  $('#reqslot').replaceWith($('#reqbox'));$('#out details.more').addEventListener('toggle',e=>MORE=e.target.open);
  Object.assign(last,{E,N,Z,v,e,shal,nbe,loc,nb,nn,rq,ver});writeHash();
- $('#rpOpen').onclick=()=>openReport('gw');$('#rpDesk').onclick=()=>openReport('desk');$('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
+ $('#rpOpen').onclick=()=>openReport('gw');$('#rpDesk').onclick=()=>openReport('desk');$('#rpSse').onclick=()=>openReport('sse');$('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
  $('#copy').onclick=()=>{const t=summary(last);navigator.clipboard.writeText(t).then(()=>{$('#copy').textContent='Copied'},()=>{$('#copy').textContent='Copy blocked: select text below';$('#out').insertAdjacentHTML('beforeend',`<pre style="white-space:pre-wrap;font-size:12px">${esc(t)}</pre>`)})}}
 // ---------- site report: figure, log, tables and a report-ready paragraph ----------
 const RPC={ink:'#141413',mute:'#55554f',rule:'#c9c8c2',plane:'#f1f0ec',water:'#1d5fae',acc:'#ffe600'};
@@ -548,22 +553,23 @@ function reportText(L_){const{v,e,nb,nbe,loc,rq}=L_,conf=(CONF[v.conf]?.[1]||'')
  t+=` The site is in the ${domName(v.dom,v.block)} aquifer domain, where the model's typical error is ±${e.medae.toFixed(1)} m (cross-validation RMSE ${e.rmse.toFixed(1)} m); confidence is ${conf}, with the nearest bore record ${cdist} away.`;
  const d=v.dmin-rq;t+=` For a land application area, the required separation ${d>=0?`is met by ${d.toFixed(1)} m${d<e.medae?', which is within the typical model error, so groundwater should be confirmed on site':''}`:`is not met by ${(-d).toFixed(1)} m`}.`;
  return t+` These are regional screening estimates and should be confirmed by site investigation, preferably with groundwater observations in late winter or spring.`}
+const RPT={gw:'Groundwater report',desk:'Preliminary desktop study',sse:'SSE desktop site assessment'};
 function rpShell(kind){const st=$('style').textContent,css=st.slice(st.indexOf('/* report view */'),st.indexOf('/* phones'));
- return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>${kind==='desk'?'Preliminary desktop study':'Groundwater report'}</title>
+ return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>${RPT[kind]}</title>
  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><style>:root{--acc:#ffe600}*{box-sizing:border-box}body{margin:0;background:#e9e8e4;font-family:"Hanken Grotesk",Arial,sans-serif;overflow-x:hidden}.rp img{max-width:100%}.rp table{table-layout:auto;overflow-wrap:anywhere}${css}</style></head>
- <body><div class="rp-bar">${kind==='desk'?'<b>Preliminary desktop study</b><label>Investigation <select id="rpJob"><option value="geotech">Geotechnical</option><option value="sse">Site and soil evaluation</option><option value="site_class">Site classification</option></select></label><label>Area (m²) <input id="rpArea" type="number" min="1" step="50" style="width:96px"></label>':'<b>Groundwater report</b>'}<button id="rpWord" class="pri">Copy for Word</button><button id="rpPng">Download figure</button><button id="rpPrint">Print or save PDF</button><button id="rpClose">Close</button></div><article class="rp" id="rp"><p class="small">Loading full-detail groundwater model around the site…</p>${kind==='desk'?'<p class="small" id="rpProg">Querying SLIP mapping…</p>':''}</article></body></html>`}
+ <body><div class="rp-bar">${kind==='desk'?'<b>Preliminary desktop study</b><label>Investigation <select id="rpJob"><option value="geotech">Geotechnical</option><option value="sse">Site and soil evaluation</option><option value="site_class">Site classification</option></select></label><label>Area (m²) <input id="rpArea" type="number" min="1" step="50" style="width:96px"></label>':`<b>${RPT[kind]}</b>`}<button id="rpDocx" class="pri">Download Word</button><button id="rpWord">Copy for Word</button><button id="rpPng">Download figure</button><button id="rpPrint">Print or save PDF</button><button id="rpClose">Close</button></div><article class="rp" id="rp"><p class="small">Loading full-detail groundwater model around the site…</p>${kind!=='gw'?'<p class="small" id="rpProg">Querying SLIP mapping…</p>':''}</article></body></html>`}
 async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  const W=window.open('','_blank');if(!W){alert('The site report opens in a new tab. Allow pop-ups for this site and try again.');return}   // opened inside the click so pop-up blockers allow it
  W.document.open();W.document.write(rpShell(kind));W.document.close();const A=W.document.getElementById('rp'),R={get hidden(){return W.closed}};
  W.document.getElementById('rpClose').onclick=()=>W.close();W.document.getElementById('rpPrint').onclick=()=>W.print();
  // the report always uses the full-detail sheets, never the coarse preview
- const ll0=last.ll,lab=last.label;let _sp='';const studyP=kind!=='desk'?null:runStudy(ll0,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp});if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull(true);
+ const ll0=last.ll,lab=last.label;let _sp='';const lot0=LOTMODE&&VIEW!=='wt'?LOTSEL:null,studyP=kind==='gw'?null:runStudy(ll0,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp},lot0);if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull(true);
  const k0=1/Math.cos(ll0.lat*Math.PI/180),P0=L.CRS.EPSG3857.project(ll0),FB=L.latLngBounds(L.CRS.EPSG3857.unproject(L.point(P0.x-3000*k0,P0.y-2000*k0)),L.CRS.EPSG3857.unproject(L.point(P0.x+3000*k0,P0.y+2000*k0)));
  const need=IDX.sheets.filter(m=>L.latLngBounds(m.bounds).intersects(FB)).map(m=>m.name);let full=false;
  for(const t0=Date.now();Date.now()-t0<120000;){if(need.every(n=>BYNAME[n]?.tier==='full')){full=true;break}if(R.hidden)return;await new Promise(r=>setTimeout(r,400))}
- query(ll0,lab);const L_=last,{v,e,E,N,nb,shal,rq}=L_;if(!v)return;A.innerHTML=`<p class="small">Preparing the groundwater figure…</p>${kind==='desk'?`<p class="small" id="rpProg">${_sp||'Querying SLIP mapping…'}</p>`:''}`;
+ query(ll0,lab);const L_=last,{v,e,E,N,nb,shal,rq}=L_;if(!v)return;A.innerHTML=`<p class="small">Preparing the groundwater figure…</p>${kind!=='gw'?`<p class="small" id="rpProg">${_sp||'Querying SLIP mapping…'}</p>`:''}`;
  HOLDT=0;const fig=await siteFigure(L_.ll),figURL=fig.toDataURL('image/png'),lg=await logPNG(v,rq,e,shal);fig.width=fig.height=0;if(R.hidden)return;
- const date=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'}),site=L_.label||`${L_.ll.lat.toFixed(5)}, ${L_.ll.lng.toFixed(5)}`,g=v.ground;
+ const date=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'}),site=L_.label||(lot0?.address)||`${L_.ll.lat.toFixed(5)}, ${L_.ll.lng.toFixed(5)}`,g=v.ground;
  const conf=(CONF[v.conf]?.[1]||''),b=+$('#base').value||0,s=+$('#sep').value||0,d=v.dmin-rq,vc=d>=e.medae?['#1f7a3a','Meets the required separation, outside the typical model error']:d>=0?['#a35f00','Marginal: meets the requirement within the typical model error; confirm on site']:['#b3261e','Does not meet the required separation; groundwater likely within it'];
  const rows=[];for(const x of nb.slice(0,6)){const{r,I}=x,kk=r[I.kind];rows.push([esc(r[I.ref])+(r[I.name]&&r[I.name]!==r[I.ref]?`<br><span class="small">${esc(r[I.name])}</span>`:''),esc(r[I.ag]||'BoM NGIS / DWER')+(kk==='sh'?' (shallow or perched)':''),Math.round(x.d),(r[I.min]===r[I.max]?r[I.min]:r[I.min]+' to '+r[I.max]),r[I.first]&&r[I.first]!=='1900'?(r[I.first]===r[I.last]?r[I.first]:r[I.first]+'–'+r[I.last]):'undated'])}
  for(const x of near(WP,L_.ll.lat,L_.ll.lng,1000).filter(x=>x.r[x.I.k]==='w'||x.r[x.I.k]==='d').slice(0,4)){const{r,I}=x;rows.push(['WML test hole','WML site log',Math.round(x.d),r[I.k]==='w'&&r[I.depth]!=null?r[I.depth].toFixed(2):`dry to ${r[I.final]??'–'}`,'–'])}
@@ -589,11 +595,37 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  <h2>Basis and limitations</h2>
  <p class="small">The WML regional groundwater model interpolates the highest, since-2000 and lowest water levels recorded at bores onto a 30 m grid (shown here at about 85 m cells), using a trend with ground level fitted for each aquifer domain and kriged residuals. Water levels are from the Bureau of Meteorology National Groundwater Information System (including DWER records), DPIRD, Water Corporation, WAMEX company drill-hole records and WML site logs. Ground levels are from the 5 m LiDAR DEM where available, otherwise the bias-corrected DEM-H. The typical error and RMSE are from cross-validation at bores in the same domain. The highest recorded level is the highest level observed at bores; it is not a statistical design level. Values are regional screening estimates; local perched water, recent changes and features smaller than the grid are not resolved, so they must be confirmed by site investigation.</p>
  <p class="small">Figure 1 roads and watercourses are as shown on the screening map. Generated ${date} from ${esc(location.href.split('#')[0])}.</p>`;
+ }else if(kind==='sse'){
+ const study=await studyP;if(R.hidden)return;const S_=study.sections,lot=S_.lot,W_=W.document,D=study.distances||{},wr=S_.water_resources,zn=S_.zoning;
+ let nT=0,nS=0;const sec=t=>`<h2>${++nS}. ${t}</h2>`,tab=(h,rows,cap,nc=[])=>{const rw=(c,t)=>`<tr>${c.map((x,i)=>`<${t}${nc.includes(i)?' class="n"':''}>${x}</${t}>`).join('')}</tr>`;return`<table>${rw(h,'th')}${rows.map(r=>rw(r,'td')).join('')}</table><p class="cap">Table ${++nT}. ${cap}</p>`};
+ const rc=fe_(study.raw,'R-Codes')[0]?.rcode_no,sw=wr.swra||[],sg=D.sewg,wm=D.wm,nm=x=>esc(x||'');
+ const t1=[['Site',esc(site)],lot?.address?['Landgate address',esc(lot.address)+(lot.lot_number?` (Lot ${esc(lot.lot_number)})`:'')]:null,lot?.land_id?['Land ID',esc(lot.land_id)]:null,
+  ['Assessed area',study.lot_used?`Whole lot (${lot.area_m2?.toLocaleString('en-AU')} m²)`:`Point at ${Math.abs(L_.ll.lat).toFixed(5)}° S, ${L_.ll.lng.toFixed(5)}° E`],
+  !study.lot_used&&lot?.area_m2?['Lot area (Landgate cadastre)',`about ${lot.area_m2.toLocaleString('en-AU')} m²`]:null,
+  ['Local government',nm(zn.lga_name)||'Not returned'],['Zoning',zn.zone?`${esc(zn.zone)}${zn.scheme?` (${esc(zn.scheme)})`:''}`:'Not returned'],['R-Code',rc&&rc!=='N/A'?esc(rc):'Not mapped'],
+  ['Public drinking water source area',wr.in_pdwsa?`${nm(tc_(wr.pdwsa_name))}${wr.pdwsa_priority?` (${esc(wr.pdwsa_priority)})`:''}`:'Not mapped'],['Wellhead protection zone',S_.wellhead_protection.in_wellhead_zone?'Mapped within 500 m':'Not mapped within 500 m'],
+  ['Swan Canning Development Control Area',wr.swan_dca?'Yes':'No'],['Sensitive water resource area (SPP 2.9, indicative)',sw.length?sw.map(esc).join('<br>'):'Not mapped'],
+  ['Sewer district',wr.sewer?esc(tc_(wr.sewer)):'Not in a mapped sewer district'],['Nearest sewer gravity main',sg&&!sg.failed?(sg.d==null?`None within ${sg.searched} m`:`about ${Math.round(sg.d)} m`):'Could not check'],
+  ['Scheme water meters within 40 m',wm&&!wm.failed?`${wm.within40}${wm.within40?' (taken as a reticulated supply, to be confirmed)':''}`:'Could not check'],
+  ['Default design flow','900 L/day (6 persons × 150 L/person/day, Guidelines Appendix F, Table F.3 basis); change for other proposals'],
+  L_.v?['Modelled highest groundwater (WML model)',`${L_.v.dmin.toFixed(1)} m below ground (typical error ±${L_.e.medae.toFixed(1)} m)`]:null].filter(Boolean);
+ const rows=sseRows(study,L_);
+ const todo=rows.filter(r=>!/desktop/.test(r.rating)).map(r=>`${r.feat}: ${r.hint||'rate on site'}`);
+ A.innerHTML=`<h1>SSE desktop site assessment</h1><p class="rp-sub">${esc(site)} · ${date} · WML Consultants · for AS/NZS 1547:2012 and the Planning for Water Guidelines</p>
+ ${study.data_gaps.length?`<p class="rp-chk" style="border-color:#a35f00;color:#a35f00">${study.data_gaps.length} SLIP section(s) could not be queried; affected items say so below. Open the report again to retry.</p>`:''}
+ ${sec('Site details')}${tab(['Item','Desktop finding'],t1,'Site details from public mapping. Confirm against the Certificate of Title and with the Water Corporation.')}
+ ${sec('Site assessment (desktop)')}<p>Desktop findings for each AS/NZS 1547 site feature. A desktop rating is given only where a DoH Table 6 threshold can be applied directly to mapped data; every rating is to be confirmed on site, and field ratings govern.</p>
+ ${tab(['Feature','Desktop description','Desktop rating','Basis or field check'],rows.map(r=>[`<b>${esc(r.feat)}</b>`,esc(r.desc),esc(r.rating),esc(r.hint)]),'Desktop site assessment.')}
+ ${sec('Distances to mapped features')}${tab(['Feature','Distance','Nearest feature','Source'],distRows(D,study.lot_used).map(r=>r.map(esc)),`Measured ${study.lot_used?'from the lot boundary':'from the site point'} to the nearest mapped feature. The coastline is generalised (not a surveyed high-water mark) and is reported as a distance band.`)}
+ ${sec('To complete on site')}<ul>${todo.map(x=>`<li>${esc(x)}</li>`).join('')}<li>Soil profile, soil category and permeability (AS/NZS 1547:2012), and the setbacks table, are not part of this desktop assessment.</li></ul>
+ ${sec('Sources and limitations')}<p class="small">Landgate Cadastre Address (LGATE-002), Coastline (LGATE-070), LGA Boundaries (LGATE-233); DPIRD soil-landscape mapping (DPIRD-027) and land qualities, 2 m contours (DPIRD-072), native vegetation extent (DPIRD-005), pre-European vegetation (DPIRD-006); DWER Hydrography (DWER-031), floodplain mapping (DWER-014, DWER-020), water information sites (DWER-145), 2019 depth to groundwater contours (DWER-095); DBCA geomorphic wetlands, DIWA and Ramsar; Local Planning Scheme Zones and Reserves (DPLH-071) and R-Codes (DPLH-070); SPP 2.9 Water (DPLH-116); Water Corporation Sewer Districts (WCORP-345), Sewer Gravity Pipe (WCORP-068), Sewer Pressure Main (WCORP-069), Water Bore (WCORP-073) and Water Meter (WCORP-006); WML regional groundwater model. Climate: SILO DataDrill gridded daily rainfall and Class A pan evaporation, 1991–2020 (Queensland Government, CC BY 4.0). All from SLIP public map services (State of Western Australia, CC BY 4.0).</p>
+ <p class="small">This is a desktop assessment from public mapping, prepared without a site visit. It does not replace the site and soil evaluation. Lookups must be confirmed (Certificate of Title, Water Corporation), and every rating confirmed in the field. Generated ${date} from ${esc(location.href.split('#')[0])}.</p>`;
  }else{
  // SLIP desktop study (started when the report opened) and its figures
  const study=await studyP;if(R.hidden)return;const S_=study.sections,lot=S_.lot,sh=S_.map_sheets,so=S_.soils,geo=S_.geology,ass=S_.acid_sulfate_soils;
  const W_=W.document,$W=q=>W_.querySelector(q);$W('#rpProg')&&($W('#rpProg').textContent='Drawing SLIP figures…');
- const FIGS=[['loc','Property_and_Planning','2',250,'Site location and cadastral boundaries','',1,false,'Site location, with Landgate cadastral boundaries (LGATE-001) over the Geoscience Australia topographic map.'],
+ const lotR=study.lot_used&&lot0?Math.max(...lot0.rings.flat().map(q=>map.distance(L_.ll,L.latLng(q[1],q[0])))):0;
+ const FIGS=[['loc','Property_and_Planning','2',Math.max(250,Math.round(lotR*1.25)),'Site location and cadastral boundaries','',1,false,'Site location, with Landgate cadastral boundaries (LGATE-001) over the Geoscience Australia topographic map.'],
   ['g250','DMIRS_Imagery_Service','9',5000,'GSWA 1:250 000 Geological Series',sh.sheets_250k[0]?`${sh.sheets_250k[0].name} sheet (${sh.sheets_250k[0].number})`:'',.95,false,'Extract from the GSWA 1:250 000 Geological Series map mosaic (DMIRS-097).'],
   ['geo','Geology_and_Soils_Map',geo.surficial?'26':'4,21',2000,geo.surficial?'GSWA 1:500 000 Cenozoic geology':'GSWA interpreted bedrock geology',(geo.surficial||geo.bedrock)?.unit_name||'',.75,true,geo.surficial?'GSWA 1:500 000 State Cenozoic geology (DMIRS-078).':'GSWA 1:500 000 and 1:100 000 interpreted bedrock geology (DMIRS-016, DMIRS-038).'],
   ['soils','Soil_Landscape','10',1000,'DPIRD soil-landscape mapping',[so.map_unit,so.map_unit_name].filter(Boolean).join(' ')||so.soil_group,.7,true,'DPIRD soil-landscape mapping, best available (DPIRD-027).'],
@@ -606,8 +638,8 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
   S_.bushfire.in_bpa&&['bpa','Bush_Fire_Prone_Areas','23',500,'Bushfire prone areas','Bushfire Prone Area',.6,true,'Map of Bush Fire Prone Areas (OBRM-026).'],
   S_.aboriginal_heritage.sites_nearby&&['ach','People_and_Society','18',1500,'Aboriginal cultural heritage register',`${S_.aboriginal_heritage.sites_nearby} place(s) within 1 km`,.75,false,'DPLH Aboriginal Cultural Heritage Register (DPLH-099).'],
   S_.contamination.sites_nearby&&['csd','Environment','5',750,'Contaminated sites database',`${S_.contamination.sites_nearby} parcel(s) within 500 m`,.8,true,'DWER Contaminated Sites Database (DWER-059).']].filter(Boolean);
- const FIG={};let fi=0;await Promise.all(Array.from({length:4},async()=>{while(fi<FIGS.length){const f=FIGS[fi++];try{FIG[f[0]]={url:await slipFigure(L_.ll,f[1],f[2],f[3],f[4],f[5],f[6],f[7]),cap:f[8]}}catch(e){}}}));
- if(R.hidden)return;
+ FIGLOT=study.lot_used?lot0:null;const FIG={};let fi=0;await Promise.all(Array.from({length:4},async()=>{while(fi<FIGS.length){const f=FIGS[fi++];try{FIG[f[0]]={url:await slipFigure(L_.ll,f[1],f[2],f[3],f[4],f[5],f[6],f[7]),cap:f[8]}}catch(e){}}}));
+ FIGLOT=null;if(R.hidden)return;
  let jt=W.__jt||'geotech',area=lot.area_m2&&lot.area_m2<=10000?lot.area_m2:lot.area_m2?2000:800;const I=interpretRules(study,jt);
  // numbering
  let nF=0,nT=0,nS=0;const sec=t=>`<h2>${++nS}. ${t}</h2>`,sub=t=>`<h3>${t}</h3>`,figH=k=>{const f=FIG[k];return f?.url?`<figure><img src="${f.url}" alt="${esc(f.cap)}"><figcaption>Figure ${++nF}. ${esc(f.cap)}</figcaption></figure>`:''},
@@ -616,12 +648,12 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  const nFlag=study.flags.length,summ=[I.proposal_summary,gwSum,nFlag?`${nFlag} item${nFlag>1?'s are':' is'} flagged from the mapping and listed in this report.`:'No planning or environmental items were flagged by the mapping.'].filter(Boolean).join(' ');
  const lqRows=Object.values(S_.dpird_land_quality.qualities).map(q=>[esc(q.label),esc(q.code),esc(q.description)]);
  const geoRows=geo.units.map(u=>[esc(u.source.replace('Geology ','')),`<b>${esc(u.unit_name)}</b>${u.code?` (${esc(u.code)})`:''}`,esc(u.description)]);
- const wisRows=S_.groundwater.bores.map(b=>[esc(b.id)+(b.name?`<br><span class="small">${esc(b.name)}</span>`:''),esc(b.type||'–'),b.distance_m??'–',b.depth_m!=null?b.depth_m:'–']);
+ const wisRows=S_.groundwater.bores.map(b=>[(b.id?ext(wirURL(b.id),b.id):'')+(b.name?`<br><span class="small">${esc(b.name)}</span>`:''),esc(b.type||'–'),b.distance_m??'–',b.depth_m!=null?b.depth_m:'–']);
  const scopeHTML=()=>{const h=estimateHoles(area,jt);return P(scopeProse(h,jt))+`<p class="small">Scope from the GeoDesk estimator for a ${{geotech:'geotechnical investigation',sse:'site and soil evaluation',site_class:'site classification'}[jt]} over an investigation area of ${Math.round(area).toLocaleString('en-AU')} m²${lot.area_m2&&area===lot.area_m2?' (the Landgate lot at the site)':lot.area_m2>10000?` (the Landgate lot is ${lot.area_m2.toLocaleString('en-AU')} m², so a 2,000 m² development envelope is assumed; change the area above to suit)`:''}. Final scope and fee are confirmed in our proposal.</p>`};
  const risksHTML=()=>{const r=interpretRules(study,jt).key_risks;return r.length?`<p>The following preliminary ground considerations are drawn from the regional mapping and are to be confirmed by the site investigation.</p><ul>${r.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>The available mapping does not identify specific ground-related constraints for the site. Ground conditions should be confirmed by site investigation.</p>'};
  A.innerHTML=`<h1>Preliminary desktop study</h1><p class="rp-sub">${esc(site)} · ${date} · WML Consultants · WML regional groundwater model ${esc(IDX.model_version||'')} and public SLIP mapping</p>
  <table class="meta"><tr><td>Site</td><td>${esc(site)}</td></tr>${lot.address?`<tr><td>Landgate address at the point</td><td>${esc(lot.address)}${lot.area_m2?` · lot area about ${lot.area_m2.toLocaleString('en-AU')} m²`:''}</td></tr>`:lot.area_m2?`<tr><td>Lot area (Landgate cadastre)</td><td>about ${lot.area_m2.toLocaleString('en-AU')} m²</td></tr>`:''}
- <tr><td>Coordinates (GDA2020)</td><td>${Math.abs(L_.ll.lat).toFixed(5)}° S, ${L_.ll.lng.toFixed(5)}° E · MGA zone ${L_.Z}: ${fmtE(E)} mE, ${fmtE(N)} mN</td></tr>
+ ${study.lot_used?`<tr><td>Assessed area</td><td>Whole lot${lot.area_m2?` (about ${lot.area_m2.toLocaleString('en-AU')} m²)`:''}</td></tr>`:''}<tr><td>Coordinates (GDA2020)</td><td>${Math.abs(L_.ll.lat).toFixed(5)}° S, ${L_.ll.lng.toFixed(5)}° E · MGA zone ${L_.Z}: ${fmtE(E)} mE, ${fmtE(N)} mN</td></tr>
  ${S_.zoning.lga_name?`<tr><td>Local government</td><td>${esc(S_.zoning.lga_name)}</td></tr>`:''}${S_.zoning.zone?`<tr><td>Zoning</td><td>${esc(S_.zoning.zone)}${S_.zoning.scheme?` (${esc(S_.zoning.scheme)})`:''}</td></tr>`:''}
  <tr><td>1:250 000 geological sheet</td><td>${sh.sheets_250k.length?sh.sheets_250k.map(x=>`${esc(x.name)} (${esc(x.number)})`).join('; '):esc(v.sheet)}</td></tr>${sh.sheets_50k.length?`<tr><td>1:50 000 geological sheet</td><td>${sh.sheets_50k.map(x=>esc(x.name)).join('; ')}</td></tr>`:''}
  ${so.landscape_zone||so.landscape_system?`<tr><td>Soil-landscape zone and system</td><td>${esc([so.landscape_zone,so.landscape_system].filter(Boolean).join(' · '))}</td></tr>`:''}
@@ -631,7 +663,7 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  <h2>Summary</h2><p>${esc(summ)}</p>
  ${sec('Site context')}${I.site_context.map(P).join('')}${figH('loc')}
  ${sec('Geology')}${geoRows.length?tab(['Mapping','Unit','Description'],geoRows,'GSWA geological units mapped at the site.'):P(geo.details)}${gap(geo)}
- ${sh.sheets_250k[0]?`<p>The site is on the ${esc(sh.sheets_250k[0].name)} 1:250 000 geological sheet (${esc(sh.sheets_250k[0].number)}); the sheet's explanatory notes describe the units in more detail.</p>`:''}${figH('g250')}${figH('geo')}
+ ${sh.sheets_250k[0]?`<p>The site is on the ${esc(sh.sheets_250k[0].name)} 1:250 000 geological sheet (${esc(sh.sheets_250k[0].number)}); the sheet's explanatory notes describe the units in more detail (${ext(sheetURL(sh.sheets_250k[0].name),'find the map sheet on data.wa.gov.au')}).</p>`:''}${figH('g250')}${figH('geo')}
  ${sec('Soils and landform')}${so.soil_group||so.map_unit_description?`${P(so.details)}${so.map_unit_description?`<p>Map unit ${esc(so.map_unit)}${so.map_unit_name?` (${esc(so.map_unit_name)})`:''}: ${esc(tidy_(so.map_unit_description))}</p>`:''}${so.mapping_reliability?`<p class="small">DPIRD mapping reliability: ${esc(so.mapping_reliability)}${so.mapping_project?` (${esc(so.mapping_project)})`:''}.${so.soil_sites_nearby?` ${so.soil_sites_nearby} DPIRD soil site(s) are recorded within 2 km.`:''}</p>`:''}`:P('No DPIRD soil-landscape mapping was returned for the site.')}${gap(so)}
  ${lqRows.length?tab(['Land quality','Code','Proportion of the map unit'],lqRows,'DPIRD land-quality ratings for the soil-landscape map unit. They describe the whole map unit, not the site.'):''}${figH('soils')}
  ${sec('Acid sulfate soils')}${P(ass.details||'Acid sulfate soil risk: '+ass.risk+'.')}${gap(ass)}${figH('ass')}
@@ -648,13 +680,14 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  ${wisRows.length?tab(['DWER site','Type','Distance (m)','Construction depth (m)'],wisRows.slice(0,10),`DWER water information sites within 2 km (DWER-145)${S_.groundwater.bores_nearby>10?', nearest 10 of '+S_.groundwater.bores_nearby:''}. Levels and logs are available from DWER Water Information Reporting.`,[2,3]):''}${figH('sal')}
  ${sec('Flooding')}${P(S_.flooding.details||'No floodplain information was returned.')}${gap(S_.flooding)}${figH('fl')}
  ${sec('Water resources')}${P(S_.water_resources.details||'No drinking water source area information was returned.')}${P(S_.wellhead_protection.details)}${gap(S_.water_resources)}${figH('pdw')}${figH('swra')}
+ ${sec('Distances to mapped features')}${tab(['Feature','Distance','Nearest feature','Source'],distRows(study.distances||{},study.lot_used).map(r=>r.map(esc)),`Measured ${study.lot_used?'from the lot boundary':'from the site point'}. The coastline is generalised and reported as a distance band.`)}
  ${sec('Planning')}${P(S_.zoning.details||'No zoning information was returned.')}${P(S_.coastal.details)}${gap(S_.zoning)}${figH('lps')}
  ${sec('Bushfire')}${P(S_.bushfire.details||'No bushfire prone area information was returned.')}${gap(S_.bushfire)}${figH('bpa')}
  ${sec('Aboriginal heritage')}${P(S_.aboriginal_heritage.details||'No Aboriginal heritage information was returned.')}${gap(S_.aboriginal_heritage)}
  ${S_.aboriginal_heritage.sites.length?tab(['Place','Name','Status','Type'],S_.aboriginal_heritage.sites.map(x=>[esc(x.id),esc(x.name),esc(x.status),esc(x.type)]),'Places on the DPLH Aboriginal Cultural Heritage Register within 1 km.'):''}${figH('ach')}
  ${sec('Contamination')}${P(S_.contamination.details||'No contaminated sites information was returned.')}${gap(S_.contamination)}
  ${S_.contamination.sites.length?tab(['Site','Classification','Lot'],S_.contamination.sites.map(x=>[esc(x.name),esc(x.classification),esc(x.lot)]),'DWER Contaminated Sites Database parcels within 500 m.'):''}${figH('csd')}
- ${S_.drillholes.holes_nearby?`${sec('Exploration drillholes')}${P(S_.drillholes.details)}${tab(['Hole','Type','Distance (m)','Depth (m)'],S_.drillholes.holes.map(x=>[esc(x.id),esc(x.type),x.distance_m??'–',x.depth_m??'–']),'Nearest open-file mineral exploration drillholes (DMIRS-046). Logs are available through WAMEX.',[2,3])}`:''}
+ ${S_.drillholes.holes_nearby?`${sec('Exploration drillholes')}${P(S_.drillholes.details)}${tab(['Hole','Type','Distance (m)','Depth (m)','WAMEX report'],S_.drillholes.holes.map(x=>[esc(x.id),esc(x.type),x.distance_m??'–',x.depth_m??'–',x.anumber?ext(wamexURL(x.anumber),'A'+String(x.anumber).replace(/^A/i,'')):'–']),'Nearest open-file mineral exploration drillholes (DMIRS-046), with their WAMEX reports.',[2,3])}`:''}
  ${sec('Preliminary ground considerations')}<div id="rpRisks">${risksHTML()}</div>
  ${I.expected_profile.length?`<p>Mapped descriptions, in order from the surface (depths are not predicted):</p>${tab(['Source','Mapped description'],I.expected_profile.map(x=>[esc(x[0]),esc(x[1])]),'Mapped soil and geology descriptions at the site.')}`:''}
  ${sec('Recommended investigation')}<div id="rpScope">${scopeHTML()}</div>${I.additional_scopes.length?`<p>Depending on the development proposal and approval requirements, the following may also be needed:</p><ul>${I.additional_scopes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
@@ -666,7 +699,7 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  const rer=()=>{$W('#rpScope').innerHTML=scopeHTML();$W('#rpRisks').innerHTML=risksHTML()};
  const jsel=$W('#rpJob'),ain=$W('#rpArea');if(jsel){jsel.value=jt;jsel.onchange=()=>{jt=W.__jt=jsel.value;rer()}}if(ain){ain.value=Math.round(area);ain.onchange=()=>{area=Math.max(1,+ain.value||800);rer()}}
 }
- W.document.title=(kind==='desk'?'Desktop study: ':'Groundwater report: ')+site;W.document.getElementById('rpWord').onclick=()=>copyWord(W,RP);
+ W.document.title=RPT[kind]+': '+site;W.document.getElementById('rpDocx').onclick=()=>downloadWord(W,RPT[kind],site);W.document.getElementById('rpWord').onclick=()=>copyWord(W,RP);
  W.document.getElementById('rpPng').onclick=()=>{const a=W.document.createElement('a');a.href=RP.figURL;a.download=`groundwater_${(RP.site||'site').replace(/[^a-z0-9]+/gi,'_').slice(0,40)}.png`;W.document.body.append(a);a.click();a.remove()}}
 async function copyWord(W,RP){const D=W.document,A=D.getElementById('rp').cloneNode(true);
  const st={h1:'font-family:Arial,sans-serif;font-size:16pt;font-weight:bold;margin:0 0 2pt',h2:'font-family:Arial,sans-serif;font-size:11.5pt;font-weight:bold;margin:12pt 0 4pt',h3:'font-family:Arial,sans-serif;font-size:10.5pt;font-weight:bold;margin:8pt 0 3pt',li:'font-family:Arial,sans-serif;font-size:10.5pt;margin:0 0 3pt',p:'font-family:Arial,sans-serif;font-size:10.5pt;margin:0 0 6pt',
@@ -758,7 +791,7 @@ async function boot(){IDX=await gjson('data/index.json');loadLand();const S=IDX.
  setBase(['topo','sat','none'].includes(H.bm)?H.bm:'topo');
  for(const m of S)if(m.ov8){m.ov4=m.ov;m.ov=m.ov8}   // every device opens on the 8x-coarse copy (10 MB for the state, not 35 MB); desktops sharpen sheets in view to 4x, then full
  if(H.s||H.c)map.setView(H.s||H.c,H.z||(H.s?13:8),{animate:false});else map.fitBounds(L.latLngBounds(S.map(m=>m.bounds).flat()),{padding:[10,10]});legend();
-if(H.v&&H.v!=='wt'){if(H.o&&H.o.split('.').some(isSw))SWRA_INIT=true;setView(H.v,true);if(H.d)setDepth(true)}if(H.o)H.o.split('.').forEach(id=>setOv(id,true));HASH_OK=true;if(H.s){last={ll:H.s,label:H.n||null};if(H.n)$('#q').value=H.n}
+if(H.lot)LOTMODE=true;if(H.v&&H.v!=='wt'){if(H.o&&H.o.split('.').some(isSw))SWRA_INIT=true;setView(H.v,true);if(H.d)setDepth(true)}if(H.o)H.o.split('.').forEach(id=>setOv(id,true));HASH_OK=true;if(H.s){last={ll:H.s,label:H.n||null};if(H.n)$('#q').value=H.n}
  const sl=L.layerGroup(),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;
   L.rectangle([[s_,w],[n,e]],{color:'#3c3c3a',weight:.7,opacity:.25,fill:false,dashArray:'3 4',interactive:false,pane:'loc'}).addTo(sl);
   L.marker([n-0.04,w+0.04],{icon:L.divIcon({className:'lbl',html:esc(m.name),iconSize:null,iconAnchor:[0,0]}),interactive:false}).addTo(lb)}
@@ -923,19 +956,22 @@ const QL=[   // [name, service, layer, description, {r: search radius m, n: max 
   .map(([lab,l])=>['SWRA '+lab,'Property_and_Planning',l,`SPP 2.9 Water, sensitive water resource area ${lab} (DPLH-116)`]),
  ['Peel-Harvey Coastal Plain Catchment','Property_and_Planning',147,'SPP 2.9 Water, Peel-Harvey Coastal Plain Catchment (DPLH-116)'],
  ['Swan Canning Development Control Area','Property_and_Planning',149,'SPP 2.9 Water, Swan Canning Development Control Area (DPLH-116)'],
- ['Sewer District','Infrastructure_and_Utilities',80,'Water Corporation Sewer Districts (WCORP-345)']];
-async function slipQuery([name,svc,id,desc,o={}],ll){
- const p=new URLSearchParams({geometry:`${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:o.g?'true':'false',outSR:'4326',f:'json'});
- if(o.r){p.set('distance',o.r);p.set('units','esriSRUnit_Meter')}if(o.n)p.set('resultRecordCount',o.n);
- let err='';for(let t=0;t<2;t++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
-  try{const r=await fetch(`${SLIPB}${svc}/MapServer/${id}/query?${p}`,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(d.error)throw new Error(d.error.message||'query error');
-   const F=(d.features||[]).map(f=>{const a={};for(const k in f.attributes)a[k.toLowerCase()]=f.attributes[k];const g=f.geometry;if(g){a._geom=g;if(g.x!=null)a._distance_m=Math.round(map.distance(ll,L.latLng(g.y,g.x)))}return a});
-   F.sort((a,b)=>(a._distance_m??0)-(b._distance_m??0));return{success:true,count:F.length,features:F}}
-  catch(e){err=e.name==='AbortError'?'timed out':String(e.message||e)}finally{clearTimeout(tm)}}
- return{success:false,error:err}}
-async function runStudy(ll,onProg){const raw={};let i=0,done=0;
- const work=async()=>{while(i<QL.length){const q=QL[i++];raw[q[0]]=await slipQuery(q,ll);onProg?.(++done,QL.length)}};
- await Promise.all(Array.from({length:8},work));return buildStudy(raw,ll)}
+ ['Sewer District','Infrastructure_and_Utilities',80,'Water Corporation Sewer Districts (WCORP-345)'],
+ ['R-Codes','Property_and_Planning',111,'Local Planning Scheme - R Codes (DPLH-070)'],
+ ['Native Vegetation Extent','Environment',18,'Native Vegetation Extent (DPIRD-005)'],
+ ['Pre-European Vegetation','Environment',17,'Pre-European Vegetation (DPIRD-006)'],
+ ['2 m Contours','Terrain',0,'2 metre contours (DPIRD-072), within 50 m of the site point',{r:50,n:100,pt:1}],
+ ['Floodplain Area within 2 km','Water',21,'FPM Floodplain Area (DWER-020), within 2 km',{r:2000,n:1}]];
+async function slipQuery([name,svc,id,desc,o={}],ll,lot){
+ const p={...geomParams(ll,o.pt?null:lot),spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:o.g?'true':'false',outSR:'4326'};if(o.r){p.distance=o.r;p.units='esriSRUnit_Meter'}if(o.n)p.resultRecordCount=o.n;
+ try{const d=await slipPost(svc,id,p);
+  const F=(d.features||[]).map(f=>{const a=lowA(f.attributes);const g=f.geometry;if(g){a._geom=g;if(g.x!=null)a._distance_m=Math.round(map.distance(ll,L.latLng(g.y,g.x)))}return a});
+  F.sort((a,b)=>(a._distance_m??0)-(b._distance_m??0));return{success:true,count:F.length,features:F}}
+ catch(e){return{success:false,error:String(e.message||e)}}}
+async function runStudy(ll,onProg,lot){const raw={};let i=0,done=0;const dP=runDistances(ll,lot).catch(()=>({}));
+ const work=async()=>{while(i<QL.length){const q=QL[i++];raw[q[0]]=await slipQuery(q,ll,lot);onProg?.(++done,QL.length)}};
+ const cP=siloClimate(ll).catch(e=>({error:String(e.message||e)}));await Promise.all(Array.from({length:8},work));const st=buildStudy(raw,ll);st.raw=raw;st.distances=await dP;st.climate=await cP;
+ if(lot){st.lot_used=true;st.sections.lot={land_id:lot.land_id,address:lot.address,area_m2:lot.area,lot_number:lot.lot_number}}return st}
 
 // ---- interpretation: a JavaScript port of GeoDesk v11 desktop_study.py (interpret_*) and interpret_rules.py ----
 const st_=(R,k)=>{const r=R[k];return r==null?'not_queried':!r.success?'failed':r.count>0?'ok':'empty'},
@@ -1055,12 +1091,12 @@ function buildStudy(R,ll){const s={},flags=[],gaps=[];
   else if(st_(R,'Contaminated Sites')==='empty')S.details='No parcels on the public DWER Contaminated Sites Database are mapped within 500 m. The public database lists only certain classifications; a nil result does not confirm the absence of contamination.';
   s.contamination=S}
  // drillholes
- {const F=fe_(R,'Mineral Exploration Drillholes');s.drillholes={holes_nearby:F.length,holes:F.slice(0,8).map(f=>({id:txt_(f.holeid),depth_m:num_(f.maxdepth),type:txt_(f.holetype),distance_m:f._distance_m})),
+ {const F=fe_(R,'Mineral Exploration Drillholes');s.drillholes={holes_nearby:F.length,holes:F.slice(0,8).map(f=>({id:txt_(f.holeid),depth_m:num_(f.maxdepth),type:txt_(f.holetype),distance_m:f._distance_m,anumber:txt_(f.anumber)})),
    details:F.length?`${F.length}${F.length>=40?' or more':''} open-file mineral exploration drillhole(s) are recorded within 2 km (DMIRS-046).`:st_(R,'Mineral Exploration Drillholes')==='empty'?'No open-file mineral exploration drillholes are recorded within 2 km.':'',flags:[]}}
  // map sheets and lot
  s.map_sheets={sheets_50k:fe_(R,'1:50K Sheet Index').map(f=>({name:title_(f.sheet_name||f.name),number:txt_(f.sheet_numb||f.number_)})),sheets_250k:fe_(R,'1:250K Sheet Index').map(f=>({name:title_(f.sheet_name||f.name),number:txt_(f.number_||f.sheet_numb)}))};
  {const a=f1_(R,'Cadastre'),rg=a._geom?.rings;let area=null;if(rg){const Z='MGA'+mgaZ(ll.lng);area=Math.abs(rg.reduce((t,ring)=>{const p=ring.map(q=>proj4('WGS84',Z,q));let A=0;for(let i=0,j=p.length-1;i<p.length;j=i++)A+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return t+A/2},0))}
-  s.lot={land_id:txt_(a.land_id),address:[[a.road_number_1,a.road_name,a.road_type].map(txt_).filter(Boolean).join(' '),txt_(a.locality)].filter(Boolean).join(', '),area_m2:area?Math.round(area):null}}
+  s.lot={land_id:txt_(a.land_id),address:[[a.road_number_1,tc_(txt_(a.road_name)),cap1_(txt_(a.road_type))].map(txt_).filter(Boolean).join(' '),tc_(txt_(a.locality))].filter(Boolean).join(', '),area_m2:area?Math.round(area):null}}
  for(const[k,S]of Object.entries(s)){if(!S||typeof S!=='object')continue;flags.push(...(S.flags||[]));const f=(SECTION_LAYERS[k]||[]).filter(n=>st_(R,n)==='failed');
   if(f.length){S.data_gap=`The following data source(s) could not be queried at the time of the study and should be checked manually: ${f.join(', ')}.`;gaps.push(`${title_(k.replace(/_/g,' '))}: ${S.data_gap}`)}}
  return{schema:'geodesk-11-web',coordinates:{lat:ll.lat,lon:ll.lng},date:new Date().toISOString(),sections:s,flags,data_gaps:gaps,
@@ -1125,6 +1161,7 @@ function scopeProse(h,jt){const p=Object.entries(h).filter(([,c])=>c).map(([k,c]
 
 // figures in the GeoDesk style: SLIP map export over the GA topographic map, with cadastre, site crosshair, scale bar and north arrow
 const imgOf=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const b=await r.blob();if(!/^image\//.test(b.type))throw new Error('not an image');return createImageBitmap(b)};
+let FIGLOT=null;
 async function slipFigure(ll,svc,show,buf,title,siteTxt,op=.8,cad=true){const S=2,W=800*S,H=500*S,T=34*S,F=(sz,w=400)=>`${w} ${sz*S}px "Hanken Grotesk",Arial,sans-serif`;
  const P=L.CRS.EPSG3857,o=P.project(ll),k=1/Math.cos(ll.lat*Math.PI/180),hx=buf*k,hy=hx*(H-T)/W,bb=`${(o.x-hx).toFixed(1)},${(o.y-hy).toFixed(1)},${(o.x+hx).toFixed(1)},${(o.y+hy).toFixed(1)}`;
  const ex=(base,lay,trans)=>`${base}/export?bbox=${bb}&bboxSR=3857&imageSR=3857&size=${W},${H-T}&dpi=${96*S}&format=png32&transparent=${trans}${lay?'&layers=show:'+lay:''}&f=image`;
@@ -1133,6 +1170,7 @@ async function slipFigure(ll,svc,show,buf,title,siteTxt,op=.8,cad=true){const S=
   imgOf(ex(SLIPB+svc+'/MapServer',show,true)).catch(()=>null),cad&&buf<=1500?imgOf(ex(SLIPB+'Property_and_Planning/MapServer','2',true)).catch(()=>null):null]);
  if(!th)return null;
  if(bm){c.globalAlpha=.55;c.drawImage(bm,0,T);c.globalAlpha=1}c.globalAlpha=op;c.drawImage(th,0,T);c.globalAlpha=1;if(cd){c.globalAlpha=.55;c.drawImage(cd,0,T);c.globalAlpha=1}
+ if(FIGLOT){const px=q=>{const m_=P.project(L.latLng(q[1],q[0]));return[(m_.x-(o.x-hx))/(2*hx)*W,T+((o.y+hy)-m_.y)/(2*hy)*(H-T)]};c.beginPath();for(const r of FIGLOT.rings)r.forEach((q,i)=>{const[x,y]=px(q);i?c.lineTo(x,y):c.moveTo(x,y)});c.lineWidth=7*S;c.strokeStyle='rgba(255,255,255,.85)';c.stroke();c.lineWidth=3*S;c.setLineDash([10*S,6*S]);c.strokeStyle='#141413';c.stroke();c.setLineDash([])}
  const sx=W/2,sy=T+(H-T)/2;c.strokeStyle='#fff';c.lineWidth=9*S;c.beginPath();c.arc(sx,sy,15*S,0,7);c.moveTo(sx-26*S,sy);c.lineTo(sx+26*S,sy);c.moveTo(sx,sy-26*S);c.lineTo(sx,sy+26*S);c.stroke();
  c.strokeStyle='#e00000';c.lineWidth=3*S;c.beginPath();c.arc(sx,sy,15*S,0,7);c.moveTo(sx-26*S,sy);c.lineTo(sx-7*S,sy);c.moveTo(sx+7*S,sy);c.lineTo(sx+26*S,sy);c.moveTo(sx,sy-26*S);c.lineTo(sx,sy-7*S);c.moveTo(sx,sy+7*S);c.lineTo(sx,sy+26*S);c.stroke();
  c.fillStyle='#141413';c.fillRect(0,0,W,T);c.fillStyle='#fff';c.font=F(13,600);c.textBaseline='middle';c.fillText(title,12*S,T/2);
@@ -1146,7 +1184,8 @@ async function slipFigure(ll,svc,show,buf,title,siteTxt,op=.8,cad=true){const S=
 
 // ---------- map types: Water table (the screening map), Desktop study (SLIP layers), SWRA (SPP 2.9 Water) ----------
 const DEPTH_PANES=['model','smooth','hill'],BORECB=['#bWT','#bSH','#bNW','#bNT','#bWP'],WTSAVE={};
-function setDepth(on){$('#lDepth').checked=on;for(const p of DEPTH_PANES)map.getPane(p).style.display=on?'':'none';document.body.classList.toggle('nodepth',!on);gwCount();writeHash();if(IDX)ensureFull()}
+function setDepth(on){$('#lDepth').checked=on;for(const p of DEPTH_PANES)map.getPane(p).style.display=on?'':'none';document.body.classList.toggle('nodepth',!on);gwCount();writeHash();
+ if(on){for(const s of SHEETS){if(s.dirty)render(s);if(s.hillData)hillshade(s,s.hillData)}smooth()}cull();if(IDX)ensureFull()}
 $('#lDepth').addEventListener('change',e=>setDepth(e.target.checked));
 function setView(v,init){if(!['wt','desk','swra'].includes(v))v='wt';const prev=init?'wt':VIEW;if(v===VIEW&&!init)return;VIEW=v;
  document.body.classList.remove('v-wt','v-desk','v-swra');document.body.classList.add('v-'+v);
@@ -1155,7 +1194,7 @@ function setView(v,init){if(!['wt','desk','swra'].includes(v))v='wt';const prev=
  else if(prev==='wt'){WTSAVE.b=BORECB.map(q=>$(q).checked);setDepth(false);BORECB.forEach(q=>$(q).checked=false)}   // depth and bores off; one tick in Layers brings them back
  for(const id of OVON){const L_=OVLAY[id];if(L_)viewOk(id)?L_.addTo(map):L_.remove()}swraSync();
  if(v==='swra'&&!SWRA_INIT){SWRA_INIT=true;SWRA_DEFAULT.forEach(id=>setOv(id,true))}
- $('#gwGrp').open=v==='wt';gwCount();slipCounts();drawBores();if(last?.ll&&!init)query(last.ll,last.label);writeHash()}
+ $('#gwGrp').open=v==='wt';drawLot();gwCount();slipCounts();drawBores();if(last?.ll&&!init)query(last.ll,last.label);writeHash()}
 function gwCount(){const n=['#lDepth',...BORECB].filter(q=>$(q).checked).length;$('#gwGrp .n').textContent=n?` · ${n} on`:''}
 ['#lDepth',...BORECB].forEach(q=>$(q).addEventListener('change',gwCount));
 $('#view').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
@@ -1171,34 +1210,41 @@ const LBL={code:'Code',descriptn:'Description',unitname:'Unit',mu_symbol:'Map un
  zone:'Zone',scheme_nam:'Scheme',scheme_no:'Scheme no.',designation:'Designation',planningarea:'Planning area',risk_category:'Risk',risk_class:'Class',tds_mg_l_:'TDS (mg/L)',name:'Name',status:'Status',priority:'Priority',ext_type:'Extent',hyd_name:'Waterway',hydronym:'Area',location:'Location',
  fldlvl_100:'1% AEP level (m AHD)',ach_identifier:'ID',place_type:'Type',place_status:'Status',classification:'Classification',css_site_id:'Site ID',plan_lot_number:'Lot',holeid:'Hole',holetype:'Type',maxdepth:'Depth (m)',operator:'Operator',contour:'Depth to groundwater (m)',
  sheet_name:'Sheet',number_:'Number',sheet_numb:'Number',edition:'Edition',decode:'Rating',sd_number:'District',sd_name:'Name',feature_type:'Feature',unique_id:'Site',map_unit:'Map unit',agefrom:'Age from',ageto:'Age to'};
+const cap1_=x=>x?x[0].toUpperCase()+x.slice(1).toLowerCase():x;
 const tc_=x=>/[a-z]/.test(x)||/\d/.test(x)||x.length<4?x:x.toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\b(Of|And|The|To|In)\b/g,w=>w.toLowerCase());
 const SKIPF=/^(objectid|id|gid|shape|st_area|st_perimeter|globalid|ufi|.*_date|crt_|dev_by|cap_|data_srce|srce_id)/;
 let _idTok=0;
-async function identifyAt(ll,ids){const z=map.getZoom(),tol=Math.max(5,Math.round(10*40075016*Math.cos(ll.lat*Math.PI/180)/(256*2**z)));
+async function identifyAt(ll,ids,lot){const z=map.getZoom(),tol=Math.max(5,Math.round(10*40075016*Math.cos(ll.lat*Math.PI/180)/(256*2**z)));
  const jobs=[];for(const id of ids){const o=ALL.find(x=>x[0]===id);if(!o)continue;if(id==='g250')jobs.push([o,'Industry_and_Mining',40]);else if(id==='cad')jobs.push([o,'Places_and_Addresses',4]);else for(const l of o[4].split(','))jobs.push([o,o[3],+l])}
  return Promise.all(jobs.map(async([o,svc,lid])=>{const m=await layerMeta(svc,lid),thin=/Point|Polyline/.test(m.geometryType||'');
-  const q=new URLSearchParams({geometry:`${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'false',resultRecordCount:'5',f:'json'});
-  if(thin){q.set('distance',tol);q.set('units','esriSRUnit_Meter')}
-  try{const d=await(await fetch(`${SLIPB}${svc}/MapServer/${lid}/query?${q}`)).json();if(d.error)throw 0;return{o,m,lid,feats:(d.features||[]).map(f=>{const a={};for(const k in f.attributes)a[k.toLowerCase()]=f.attributes[k];return a})}}
+  const q={...geomParams(ll,lot),spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'false',resultRecordCount:'5'};
+  if(thin&&!lot){q.distance=tol;q.units='esriSRUnit_Meter'}
+  try{const d=await slipPost(svc,lid,q,20000);return{o,m,lid,feats:(d.features||[]).map(f=>{const a={};for(const k in f.attributes)a[k.toLowerCase()]=f.attributes[k];return a})}}
   catch(e){return{o,m,lid,feats:[],failed:true}}}))}
 function featHTML(id,m,a){const F={};for(const f of m.fields||[])F[f.name.toLowerCase()]=f;
  const val=k=>{let x=a[k];if(x==null)return'';x=String(x).trim();if(!x||x==='N/A'||x==='0'&&k==='scheme_no')return'';if(F[k]?.type==='esriFieldTypeDate'&&/^\d+$/.test(x))return new Date(+x).toLocaleDateString('en-AU');return tc_(x)};
  if(id==='ach'&&/^y/i.test(val('culturally_sensitive')))a={...a,name:'(culturally sensitive, not shown)'};
  let keys=(KEYF[id]||[]).filter(k=>k in a);if(!keys.length){const d=(m.displayField||'').toLowerCase();keys=[d,...Object.keys(a).filter(k=>k!==d&&!SKIPF.test(k))].filter(k=>k&&val(k)).slice(0,4)}
- if(id==='cad'){const ad=[a.road_number_1,a.road_name,a.road_type].map(x=>String(x??'').trim()).filter(Boolean).join(' ');return`<div class="f"><b>${esc([ad,String(a.locality??'').trim()].filter(Boolean).join(', ')||'Lot')}</b>${a.land_id?` <span>· land ID ${esc(a.land_id)}</span>`:''}</div>`}
+ if(id==='cad'){const ad=[a.road_number_1,tc_(String(a.road_name??'').trim()),cap1_(String(a.road_type??'').trim())].map(x=>String(x??'').trim()).filter(Boolean).join(' ');return`<div class="f"><b>${esc([ad,tc_(String(a.locality??'').trim())].filter(Boolean).join(', ')||'Lot')}</b>${a.land_id?` <span>· land ID ${esc(a.land_id)}</span>`:''}</div>`}
  const nrm=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),hd=nrm((ALL.find(o=>o[0]===id)||[])[2]||'');
  const vs=keys.map(k=>[k,val(k)]).filter(x=>x[1]&&!(isSw(id)&&(hd.startsWith(nrm(x[1]))||nrm(x[1]).startsWith(hd))));if(!vs.length)return'<div class="f">Mapped at this point</div>';
  const al=k=>{if(LBL[k])return LBL[k];const t=F[k]?.alias||k;const u=(t===k||t===t.toUpperCase()?k.replace(/_/g,' '):t).toLowerCase();return u[0].toUpperCase()+u.slice(1)};
- return`<div class="f"><b>${esc(vs[0][1])}</b>${vs.slice(1).map(([k,x])=>`<br><span>${esc(al(k))}:</span> ${esc(x.length>220?x.slice(0,220)+'…':x)}`).join('')}</div>`}
-async function viewPanel(ll,label){rescueReq();const tok=++_idTok,v=last?.v,Z=mgaZ(ll.lng),[E,N]=proj4('WGS84','MGA'+Z,[ll.lng,ll.lat]),e=v?err(v.dom,v.block):null;
+ const lk=id==='wis'&&a.site_ref?`<br>${ext(wirURL(a.site_ref),'DWER site report')}`:id==='dh'&&a.anumber?`<br>${ext(wamexURL(a.anumber),'WAMEX report A'+String(a.anumber).replace(/^A/i,''))}`:(id==='s250'||id==='g250')&&a.sheet_name?`<br>${ext(sheetURL(tc_(a.sheet_name)),'Find this map sheet (data.wa.gov.au)')}`:'';
+ return`<div class="f"><b>${esc(vs[0][1])}</b>${vs.slice(1).map(([k,x])=>`<br><span>${esc(al(k))}:</span> ${esc(x.length>220?x.slice(0,220)+'…':x)}`).join('')}${lk}</div>`}
+async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?getLot(ll):null,v=last?.v,Z=mgaZ(ll.lng),[E,N]=proj4('WGS84','MGA'+Z,[ll.lng,ll.lat]),e=v?err(v.dom,v.block):null;
  const ids=VIEW==='swra'?SWL.map(o=>o[0]):[...OVON].filter(id=>!isSw(id));
  $('#out').innerHTML=`<p class="place"><b>${esc(label||`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`)}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA${Z} ${E.toFixed(0)} E ${N.toFixed(0)} N</p>
-  <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water at this point':'Mapped at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':'<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>'}</div>
+  <label class="lotsw"><input type="checkbox" id="lotOn"${LOTMODE?' checked':''}> Use the whole lot</label><p class="sub" id="lotInfo"${LOTMODE?'':' hidden'}>Finding the lot…</p>
+  <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':'<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>'}</div>
   ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD</div></dd></dl>`:''}
-  <div class="act"><button id="rpDesk" class="pri">Desktop study</button><button id="rpOpen">Groundwater report</button><button id="link" class="lnk">Copy link</button></div>`;
- $('#rpDesk').onclick=()=>openReport('desk');$('#rpOpen').onclick=()=>openReport('gw');if(!v){$('#rpOpen').disabled=$('#rpDesk').disabled=true}
+  <h2 style="margin-top:14px">Distances ${LOTMODE?'from the lot':'from the site'}</h2><div class="swl" id="dist"><p class="sub">Measuring…</p></div>
+  <div class="act"><button id="rpDesk" class="pri">Desktop study</button><button id="rpSse">SSE desktop</button><button id="rpOpen">Groundwater report</button><button id="link" class="lnk">Copy link</button></div>`;
+ $('#lotOn').onchange=e=>{LOTMODE=e.target.checked;if(!LOTMODE){LOTSEL=null;drawLot()}writeHash();viewPanel(ll,label)};$('#rpSse').onclick=()=>openReport('sse');
+ $('#rpDesk').onclick=()=>openReport('desk');$('#rpOpen').onclick=()=>openReport('gw');if(!v){$('#rpOpen').disabled=$('#rpDesk').disabled=$('#rpSse').disabled=true}
  $('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
- if(!ids.length)return;const R_=await identifyAt(ll,ids);if(tok!==_idTok||!$('#idl'))return;
+ let lot=null;if(lotP){lot=await lotP;if(tok!==_idTok)return;LOTSEL=lot;drawLot();$('#lotInfo').textContent=lot?`${lot.address||'Lot'}${lot.lot_number?` (Lot ${lot.lot_number})`:''} · ${lot.area.toLocaleString('en-AU')} m²`:'No lot found at this point; using the point.'}
+ runDistances(ll,lot).then(D=>{if(tok!==_idTok||!$('#dist'))return;$('#dist').innerHTML=distRows(D,!!lot).map(([l,d,i])=>`<div><span>${esc(l)}</span><b>${esc(d)}</b>${i?` <i>· ${esc(i)}</i>`:''}</div>`).join('')}).catch(()=>{$('#dist')&&($('#dist').innerHTML='<p class="sub">Distances could not be measured. Tap the map again.</p>')});
+ if(!ids.length)return;const R_=await identifyAt(ll,ids,lot);if(tok!==_idTok||!$('#idl'))return;
  const hits=R_.filter(r=>r.feats.length),fail=R_.filter(r=>r.failed),by=new Map();for(const r of hits){const k=r.o[0];if(!by.has(k))by.set(k,{o:r.o,rows:[]});by.get(k).rows.push(...r.feats.map(a=>featHTML(k,r.m,a)))}
  $('#idl').innerHTML=(by.size?[...by.values()].map(({o,rows})=>`<h3>${esc(o[2])}</h3>${[...new Set(rows)].slice(0,4).join('')}`).join(''):`<p class="sub">${VIEW==='swra'?'None of the SPP 2.9 Water layers is mapped at this point.':'None of the layers you have on is mapped at this point.'}</p>`)
   +(VIEW==='desk'&&ids.length<ALL.length?`<p class="sub">Only layers that are on are checked${ids.length?` (${[...new Set(ids)].length})`:''}.</p>`:'')+(fail.length?`<p class="sub">Could not check: ${esc([...new Set(fail.map(r=>r.o[2]))].join(', '))}. Try again.</p>`:'');
@@ -1210,6 +1256,154 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,v=last?.v,Z=mg
    +(hit('phc')?row('Catchment','<b>Peel-Harvey Coastal Plain</b>'):'')+(hit('scd')?row('Swan Canning','<b>Development Control Area</b>'):'')
    +row('Water Corporation sewer district',sd?`<b>${esc(sd.feats[0].sd_number||'')} ${nm(sd.feats[0].sd_name)}</b>`:no);
   if(fail.length)$('#swv').insertAdjacentHTML('beforeend',`<p class="sub">Could not check: ${esc([...new Set(fail.map(r=>r.o[2]))].join(', '))}. Tap the map again.</p>`)}}
+// ---------- distances, whole-lot mode, links out ----------
+const XYF=o=>{const kx=111320*Math.cos(o.lat*Math.PI/180),ky=110574;return(lon,lat)=>[(lon-o.lng)*kx,(lat-o.lat)*ky]};
+const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0;t=t<0?0:t>1?1:t;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+const pip=(p,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const inRings=(p,R)=>{let c=false;for(const r of R)if(pip(p,r))c=!c;return c};
+function geomParts(g,f){const P=[],S=[],R=[];if(g.x!=null)P.push(f(g.x,g.y));for(const q of g.points||[])P.push(f(q[0],q[1]));
+ for(const path of g.paths||[]){const a=path.map(q=>f(q[0],q[1]));for(let i=1;i<a.length;i++)S.push([a[i-1],a[i]])}
+ if(g.rings){const rs=g.rings.map(r=>r.map(q=>f(q[0],q[1])));R.push(rs);for(const a of rs){for(let i=1;i<a.length;i++)S.push([a[i-1],a[i]]);P.push(...a)}}return{P,S,R}}
+function makeSite(ll,lot){const f=XYF(ll),s={f,ll,lot:null};if(lot?.rings){const rings=lot.rings.map(r=>r.map(q=>f(q[0],q[1])));const segs=[];for(const a of rings)for(let i=1;i<a.length;i++)segs.push([a[i-1],a[i]]);s.lot={rings,segs,verts:rings.flat()}}return s}
+function siteDist(site,g){const{P,S,R}=geomParts(g,site.f);
+ if(!site.lot){const p=[0,0];for(const rs of R)if(inRings(p,rs))return 0;let d=Infinity;for(const q of P)d=Math.min(d,Math.hypot(q[0],q[1]));for(const[a,b]of S)d=Math.min(d,segD(p,a,b));return d}
+ const Lt=site.lot;for(const q of P)if(inRings(q,Lt.rings))return 0;for(const[a]of S)if(inRings(a,Lt.rings))return 0;for(const rs of R)for(const v of Lt.verts)if(inRings(v,rs))return 0;
+ let d=Infinity;for(const q of P)for(const[a,b]of Lt.segs)d=Math.min(d,segD(q,a,b));for(const v of Lt.verts)for(const[a,b]of S)d=Math.min(d,segD(v,a,b));return d}
+// query geometry: the point, or the lot polygon (thinned to <= 80 vertices) when the whole lot is used
+function geomParams(ll,lot){if(!lot?.rings)return{geometry:`${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`,geometryType:'esriGeometryPoint',inSR:'4326'};
+ const rings=lot.rings.map(r=>{const k=Math.max(1,Math.ceil(r.length/80));const t=r.filter((_,i)=>i%k===0);t.push(r[r.length-1]);return t.map(q=>[+q[0].toFixed(6),+q[1].toFixed(6)])});
+ return{geometry:JSON.stringify({rings,spatialReference:{wkid:4326}}),geometryType:'esriGeometryPolygon',inSR:'4326'}}
+async function slipPost(svc,id,params,timeout=25000){let err='';for(let t=0;t<2;t++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),timeout);
+  try{const r=await fetch(`${SLIPB}${svc}/MapServer/${id}/query`,{method:'POST',body:new URLSearchParams({f:'json',...params}),signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(d.error)throw new Error(d.error.message||'query error');return d}
+  catch(e){err=e.name==='AbortError'?'timed out':String(e.message||e)}finally{clearTimeout(tm)}}throw new Error(err)}
+const lowA=a=>{const o={};for(const k in a)o[k.toLowerCase()]=a[k];return o};
+const DIST=[   // [key, label, service, layers, search radius m, source, keep(attrs), describe(attrs)]
+ ['wc','Watercourse','Water',[7],1000,'DWER Hydrography Linear (DWER-031)',a=>!/coast/i.test(a.hyd_type||''),a=>[a.hyd_name&&a.hyd_name!=='N/A'?tc_(a.hyd_name):'',a.hyd_type]],
+ ['wet','Wetland','Environment',[10,12,13,14,15,16,41,44,45,46,9],1000,'DBCA geomorphic wetlands (DBCA-013 to 019, 040, 043, 044), DIWA (DBCA-045), Ramsar (DBCA-010)',null,
+  a=>[a.wgs_wetlandname?tc_(a.wgs_wetlandname):a.diw_name||a.name||'',a.wgs_wetlandclassification||a.wgs_wetlands_classification||a.diw_diwa_type||'',a.wgs_wetlandmanagementcategory||a.wgs_management_category||'']],
+ ['sewg','Sewer gravity main','Infrastructure_and_Utilities',[17],500,'Water Corporation Sewer Gravity Pipe (WCORP-068)'],
+ ['sewp','Sewer pressure main','Infrastructure_and_Utilities',[18],500,'Water Corporation Sewer Pressure Main (WCORP-069)'],
+ ['wcb','Water Corporation bore','Infrastructure_and_Utilities',[9],2000,'Water Corporation Water Bore (WCORP-073)',null,a=>[a.well_function?tc_(a.well_function):'']],
+ ['dws','DWER water information site','Water',[61],2000,'DWER Water Information Sites (DWER-145)',null,a=>[a.site_ref,a.site_type]],
+ ['wm','Scheme water meter','Infrastructure_and_Utilities',[0],100,'Water Corporation Water Meter (WCORP-006)']];
+// coast: Landgate Coastline (LGATE-070) is land polygons, so "within r m" is tested as "a circle of radius r is not wholly on land"
+async function coastWithin(ll){const ring=r=>{const dy=r/110574,dx=r/(111320*Math.cos(ll.lat*Math.PI/180));return Array.from({length:33},(_,a)=>[+(ll.lng+dx*Math.cos(a*Math.PI/16)).toFixed(6),+(ll.lat+dy*Math.sin(a*Math.PI/16)).toFixed(6)])};
+ const on=async r=>(await slipPost('Boundaries',28,{geometry:JSON.stringify({rings:[ring(r)],spatialReference:{wkid:4326}}),geometryType:'esriGeometryPolygon',inSR:'4326',spatialRel:'esriSpatialRelWithin',returnCountOnly:'true'})).count>0;
+ if(await on(2000))return{within:null,searched:2000};let w=2000;for(const r of [1000,500,250,100]){if(await on(r))return{within:w,searched:2000};w=r}return{within:100,searched:2000}}
+async function runDistances(ll,lot){const site=makeSite(ll,lot),out={};
+ await Promise.all(DIST.map(async([k,lab,svc,ids,rad,src,keep,desc])=>{const res={label:lab,searched:rad,src,d:null,info:'',n:0,failed:false,within40:0};
+  await Promise.all(ids.map(async id=>{try{const d=await slipPost(svc,id,{...geomParams(ll,lot),spatialRel:'esriSpatialRelIntersects',distance:rad,units:'esriSRUnit_Meter',outFields:'*',returnGeometry:'true',outSR:'4326',maxAllowableOffset:'0.00002',resultRecordCount:'200'});
+   for(const f of d.features||[]){const a=lowA(f.attributes);if(keep&&!keep(a))continue;const dd=siteDist(site,f.geometry);if(!isFinite(dd))continue;res.n++;if(dd<=40)res.within40++;
+    if(res.d==null||dd<res.d){res.d=dd;res.attrs=a;res.info=desc?desc(a).filter(x=>x&&!/^(n\/a|unknown|null)$/i.test(String(x).trim())).map(String).join(', '):''}}}catch(e){res.failed=true}}));
+  out[k]=res}).concat([coastWithin(lot?.centroid||ll).then(c=>{out.coast={label:'Coastline',src:'Landgate Coastline (LGATE-070), generalised',...c}}).catch(()=>{out.coast={label:'Coastline',failed:true}})]));
+ return out}
+const fmtDist=(r,lotOn)=>!r||r.failed?'Could not check':r.label==='Coastline'?(r.within==null?`More than ${r.searched.toLocaleString('en-AU')} m`:`Within ${r.within.toLocaleString('en-AU')} m`):
+ r.d==null?`None within ${r.searched.toLocaleString('en-AU')} m`:r.d<1?(lotOn?'Within or touching the lot':'At the site'):`${Math.round(r.d).toLocaleString('en-AU')} m`;
+const distRows=(D,lotOn)=>['wc','wet','coast','sewg','sewp','wm','wcb','dws'].filter(k=>D[k]).map(k=>{const r=D[k];return[r.label,fmtDist(r,lotOn),r.info||'',r.src||'']});
+// links out
+const wirURL=ref=>`https://wir.water.wa.gov.au/_vti_bin/oawi/ReportService.svc/SiteReport/${btoa(String(ref)+':SiteDetails')}`;
+const wamexURL=a=>`https://wamex.dmp.wa.gov.au/WAMEX/ExternalTool/CreateReportAbstractDialog?aNumber=${String(a).replace(/^A/i,'')}`;
+const sheetURL=n=>`https://catalogue.data.wa.gov.au/dataset?q=${encodeURIComponent('1:250,000 Geological series map '+n)}`;
+const ext=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`;
+// whole-lot mode
+let LOTMODE=false,LOTSEL=null,LOTL=null;
+async function getLot(ll){try{const d=await slipPost('Places_and_Addresses',4,{geometry:`${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'true',outSR:'4326',resultRecordCount:'1'});
+  const f=d.features?.[0];if(!f?.geometry?.rings)return null;const a=lowA(f.attributes),rings=f.geometry.rings,Z='MGA'+mgaZ(ll.lng);
+  const area=Math.abs(rings.reduce((t,ring)=>{const p=ring.map(q=>proj4('WGS84',Z,q));let A=0;for(let i=0,j=p.length-1;i<p.length;j=i++)A+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return t+A/2},0));
+  const big=rings.reduce((m,r)=>r.length>m.length?r:m,[]),c=big.reduce((s,q)=>[s[0]+q[0]/big.length,s[1]+q[1]/big.length],[0,0]);
+  return{rings,land_id:String(a.land_id??''),address:[[a.road_number_1,tc_(String(a.road_name??'').trim()),cap1_(String(a.road_type??'').trim())].map(x=>String(x??'').trim()).filter(Boolean).join(' '),tc_(String(a.locality??'').trim())].filter(Boolean).join(', '),lot_number:String(a.lot_number??'').trim(),area:Math.round(area),centroid:L.latLng(c[1],c[0])}}catch(e){return null}}
+function drawLot(){LOTL?.remove();LOTL=null;if(LOTMODE&&LOTSEL&&VIEW!=='wt')LOTL=L.polygon(LOTSEL.rings.map(r=>r.map(q=>[q[1],q[0]])),{color:'#141413',weight:2.5,dashArray:'6 4',fill:true,fillOpacity:.06,interactive:false}).addTo(map)}
+
+// ---------- climate: SILO DataDrill gridded daily rain and Class A pan evaporation, averaged by month over 1991–2020 ----------
+const SILO_EMAIL='Jnoble@wml.com.au';
+async function siloClimate(ll){const lat=(Math.round(ll.lat/.05)*.05).toFixed(2),lon=(Math.round(ll.lng/.05)*.05).toFixed(2);
+ const u='https://www.longpaddock.qld.gov.au/cgi-bin/silo/DataDrillDataset.php?'+new URLSearchParams({lat,lon,start:'19910101',finish:'20201231',format:'csv',comment:'RE',username:SILO_EMAIL,password:'apirequest'});
+ const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000);let t;try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);t=await r.text()}finally{clearTimeout(tm)}
+ const L_=t.split(/\r?\n/).filter(x=>x.trim()),hi=L_.findIndex(x=>/rain/i.test(x)&&x.includes(','));if(hi<0)throw new Error('unexpected SILO reply');
+ const H=L_[hi].split(',').map(x=>x.trim().toLowerCase()),di=H.findIndex(x=>/date|yyyy/.test(x)),ri=H.findIndex(x=>/rain/.test(x)&&!/source/.test(x)),ei=H.findIndex(x=>/evap/.test(x)&&!/source/.test(x));
+ if(di<0||ri<0)throw new Error('unexpected SILO columns');const R=new Map,E=new Map;
+ for(const line of L_.slice(hi+1)){const c=line.split(','),d=(c[di]||'').replace(/-/g,'');if(d.length<8)continue;const k=d.slice(0,6),r=+c[ri],e=ei>=0?+c[ei]:NaN;if(isFinite(r))R.set(k,(R.get(k)||0)+r);if(isFinite(e))E.set(k,(E.get(k)||0)+e)}
+ const mon=M=>{const s=Array(12).fill(0),n=Array(12).fill(0);for(const[k,v]of M){const m=+k.slice(4,6)-1;s[m]+=v;n[m]++}return n.every(x=>x)?s.map((v,i)=>+(v/n[i]).toFixed(1)):null};
+ const rm=mon(R),em=mon(E);if(!rm)throw new Error('no rainfall returned');return{rain_monthly:rm,evap_monthly:em,rain_annual:+rm.reduce((a,b)=>a+b,0).toFixed(1),lat,lon,years:'1991–2020'}}
+// ---------- SSE desktop site assessment (port of the wml-sse-report skill's desktop_rows) ----------
+const site_lot=st=>!!st.lot_used;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function sseRows(study,L_){const S=study.sections,R=study.raw,D=study.distances||{},lq=S.dpird_land_quality.qualities,so=S.soils,rows=[];
+ const q=k=>lq[k]?.description||'',LOWD='Low (desktop, confirm on site)',FIELD='Rate on site';
+ const add=(feat,desc,rating,hint)=>rows.push({feat,desc:desc||'Not mapped.',rating:rating||FIELD,hint:hint||''});
+ {const c=study.climate;if(c&&!c.error){const rm=c.rain_monthly,top3=[...rm.keys()].sort((a,b)=>rm[b]-rm[a]).slice(0,3).sort((a,b)=>a-b),w3=+top3.reduce((t,i)=>t+rm[i],0).toFixed(1),ann=c.rain_annual,wet=top3.reduce((m,i)=>rm[i]>rm[m]?i:m,top3[0]);
+   let t=`Average annual rainfall of ${ann.toFixed(1)} mm, with ${w3.toFixed(1)} mm (${(w3/ann*100).toFixed(0)}% of the annual total) falling in the three wettest months (${top3.map(i=>`${MON[i]} ${rm[i].toFixed(1)} mm`).join(', ')}) (SILO gridded data at ${c.lat}, ${c.lon}, ${c.years}).`,rt=null,basis='pan evaporation needed to compare with wettest-month rainfall';
+   if(c.evap_monthly){const ev=c.evap_monthly,r_=rm[wet],e_=ev[wet];t+=` Class A pan evaporation ${Math.round(ev.reduce((a,b)=>a+b,0)).toLocaleString('en-AU')} mm/yr, ${MON[wet]} ${e_.toFixed(0)} mm (SILO).`;
+    rt=r_>e_?'High (desktop, confirm on site)':r_>=.8*e_?'Moderate (desktop, confirm on site)':'Low (desktop, confirm on site)';basis=`${MON[wet]} rain ${r_.toFixed(0)} mm vs pan evaporation ${e_.toFixed(0)} mm; "approximates" taken as within 20% (WML convention)`}
+   add('Climate',t,rt,basis)}
+  else add('Climate',`SILO climate data could not be fetched${c?.error?` (${c.error})`:''}. Add the nearest BoM station with at least 30 years of record: average annual rainfall, and the three wettest months with their share of the annual total.`,null,'pan evaporation needed to compare with wettest-month rainfall')}
+ {const b=[];if(so.map_unit_name||so.map_unit_description)b.push(`Mapped as ${[so.map_unit_name,so.map_unit&&`(${so.map_unit})`].filter(Boolean).join(' ')}${so.map_unit_description?`: ${tidy_(so.map_unit_description).replace(/\.$/,'')}`:''}`);
+  if(q('site_drainage'))b.push(`site drainage potential: ${q('site_drainage')}`);if(q('waterlogging'))b.push(`waterlogging: ${q('waterlogging')}`);
+  add('Landform and Drainage',b.length?b.join('; ')+' (DPIRD soil-landscape mapping, DPIRD-027 and land-quality layers).':'',null,'landform position and drainage are field ratings')}
+ {const w=D.wc;if(w&&!w.failed){const near=w.d!=null&&w.d<=100;add('Watercourses',`Nearest mapped watercourse ${w.d==null?`not within ${w.searched} m`:`about ${Math.round(w.d)} m`}${w.d!=null&&w.info?` (${w.info})`:''} (DWER Hydrography Linear, DWER-031).`,near?null:LOWD,near?'within 100 m: Moderate or High depends on whether a reduced setback is supported (Guidelines s 8.7.8)':'DoH Table 6: > 100 m to water resources = Low')}
+  else add('Watercourses','Watercourse distance could not be checked.',null,'check DWER-031 hydrography')}
+ {const b=[];let rt=null;const dt=S.groundwater.depth_to_groundwater_m,model=L_?.v;
+  if(dt){b.push(`DWER 2019 minimum depth-to-groundwater contours indicate about ${g_(dt.min)} m bgl (DWER-095)`);rt=dt.min>2?LOWD:dt.min>=0.6?'Moderate (desktop, confirm on site)':'High (desktop, confirm on site)'}
+  if(model)b.push(`the WML regional groundwater model gives the highest recorded groundwater at about ${model.dmin.toFixed(1)} m bgl (typical model error ±${L_.e.medae.toFixed(1)} m)`);
+  const bores=S.groundwater.bores.filter(x=>x.depth_m!=null).slice(0,4);if(bores.length)b.push('DWER water information sites within 2 km: '+bores.map(x=>`${x.name||x.id} (${x.id}, ${x.depth_m} m deep, ${x.distance_m} m away)`).join('; '));
+  else if(S.groundwater.bores_nearby===0)b.push('no DWER water information sites within 2 km');
+  const gs=b.join('; ');add('Groundwater',gs?gs[0].toUpperCase()+gs.slice(1)+'.':'',rt,dt?'DoH Table 6 groundwater bands applied to the DWER-095 contour value':'measure in the wettest season or use reliable nearby monitoring (Guidelines s 8.7.6)')}
+ {const el=[...new Set((R['2 m Contours']?.features||[]).map(a=>num_(a.elevation_m)).filter(x=>x!=null))].sort((a,b)=>a-b),r=50;
+  if(R['2 m Contours']?.success){if(el.length<=1)add('Slope',`Indicative only: ${el.length} DPIRD 2 m contour(s) within ${r} m of the site, i.e. average fall under about ${(4*50/r).toFixed(0)}% across the area (DPIRD-072). Measured around the site point.`,LOWD,'DoH Table 6 trench slope bands applied to contour-derived fall; measure over the LAA with an inclinometer (AS/NZS 1547 Table D1)');
+   else{const sm=(el[el.length-1]-el[0])/(2*r)*100;add('Slope',`Indicative only: DPIRD 2 m contours ${g_(el[0])}–${g_(el[el.length-1])} m within ${r} m of the site, i.e. average fall of at least about ${sm.toFixed(0)}% (DPIRD-072). Measured around the site point.`,sm>15?'High (desktop, confirm on site)':sm>=5?'Moderate (desktop, confirm on site)':null,'measure slope over the LAA with an inclinometer (AS/NZS 1547 Table D1)')}}
+  else add('Slope','2 m contours could not be checked.',null,'measure slope over the LAA with an inclinometer (AS/NZS 1547 Table D1)')}
+ for(const f of ['Exposure & Aspect','Rock Outcrops'])add(f,'Field assessment.',null,'field-only item');
+ {const nv=R['Native Vegetation Extent'],pe=R['Pre-European Vegetation'],b=[];if(nv?.success)b.push(nv.count?`mapped as native vegetation (${[nv.features[0].comments,nv.features[0].orthophoto].filter(x=>x&&x!=='N/A').map(String).join(', ')}, DPIRD-005)`:'not mapped as native vegetation extent (DPIRD-005)');
+  const p=pe?.features?.[0];if(p){const t=[p.struct_des,p.flor_desc].map(x=>String(x??'').trim()).filter(x=>x&&x!=='N/A'&&!/^\d+$/.test(x));if(t.length)b.push(`pre-European vegetation: ${t.join('; ')} (DPIRD-006)`)}
+  const vt=b.join('; ');add('Vegetation',vt?vt[0].toUpperCase()+vt.slice(1)+'.':'',null,'vegetation cover is a field rating')}
+ add('Imported fill','Field assessment.',null,'field-only item');
+ {const c=D.coast,w=D.wet,b=[],near=[];if(c&&!c.failed){b.push(`coastline ${c.within==null?`not within ${c.searched} m`:`within ${c.within} m`} (Landgate Coastline, LGATE-070, generalised and not a surveyed high-water mark)`);near.push(c.within)}
+  if(w&&!w.failed){b.push(w.d==null?`no mapped wetland within ${w.searched} m`:`${w.info||'mapped wetland'} ${w.d<1?(site_lot(study)?'within or touching the lot':'at the site'):`about ${Math.round(w.d)} m away`} (DBCA wetland mapping)`);near.push(w.d)}
+  const n=near.filter(x=>x!=null),low=!n.length||Math.min(...n)>100;
+  add('Surface Water',b.length?'Mapped '+b.join('; ')+'.':'',b.length&&low?LOWD:null,low?'DoH Table 6: > 100 m to water resources = Low':'within 100 m: judge against Guidelines s 8.7.8 (open coast not listed; AS/NZS 1547 Table R1 Note 4 includes coastal marine area)')}
+ {const b=[['water_erosion','water erosion'],['wind_erosion','wind erosion'],['land_instability','land instability']].filter(([k])=>q(k)).map(([k,l])=>`${l}: ${q(k)}`);
+  add('Erosion & Landslip',b.length?'DPIRD land qualities: '+b.join('; ')+'.':'',null,'erosion and landslip are field ratings')}
+ {let t,rt=null;if(fe_(R,'Floodplain 1 in 100 AEP').length)t='Within DWER mapped 1% AEP floodway/flood fringe (DWER-014).';else if(fe_(R,'Floodplain Area within 2 km').length){t='Outside DWER mapped 1% AEP floodplain; floodplain mapping exists within 2 km (DWER-014/020).';rt=LOWD}
+  else t='No DWER floodplain mapping within 2 km of the site; flood frequency not mapped.';if(q('flood_risk'))t+=` DPIRD flood risk: ${q('flood_risk')}.`;
+  add('Flooding',t,rt,rt?'DoH Table 6: < 1 in 100 AEP = Low':'check local government flood mapping; Guidelines s 8.7.8(6) 10% AEP exclusion')}
+ add('Run-on & Runoff','Field assessment.',null,'field-only item');
+ return rows}
+
+// ---------- Word (.docx) download of any report, in the GeoDesk report style (Arial, A4, 2.5 cm margins) ----------
+let _docxP=null;const loadDocx=()=>_docxP??=new Promise((ok,no)=>{if(window.docx)return ok(window.docx);const t=document.createElement('script');t.src='docx.min.js?v=9.16.2';t.onload=()=>ok(window.docx);t.onerror=()=>{_docxP=null;no(new Error('Word library did not load'))};document.head.append(t)});
+async function downloadWord(W,title,site){const bt=W.document.getElementById('rpDocx'),t0=bt.textContent;bt.textContent='Preparing…';bt.disabled=true;
+ try{const X=await loadDocx(),{Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,ExternalHyperlink,Footer,AlignmentType,PageNumber,ShadingType,BorderStyle}=X;
+  const ACC='1B4F72',INK='2C3E50',GREY='7F8C8D',kids=[];
+  const runs=(node,st={})=>{const out=[];for(const n of node.childNodes){if(n.nodeType===3){const t=n.textContent.replace(/\s+/g,' ');if(t.trim()||t===' ')out.push(new TextRun({text:t,...st}))}
+    else if(n.nodeType===1){const tg=n.tagName;if(tg==='BR')out.push(new TextRun({text:'',break:1,...st}));else if(tg==='B'||tg==='STRONG')out.push(...runs(n,{...st,bold:true}));else if(tg==='I'||tg==='EM')out.push(...runs(n,{...st,italics:true}));
+     else if(tg==='A')out.push(new ExternalHyperlink({link:n.href,children:[new TextRun({text:n.textContent,style:'Hyperlink',...st})]}));else if(tg==='IMG');else out.push(...runs(n,st))}}return out};
+  const para=(n,st={},o={})=>new Paragraph({children:runs(n,st),spacing:{after:120},...o});
+  const img=im=>{const u=im.src;if(!u.startsWith('data:image/'))return null;const type=u.startsWith('data:image/png')?'png':'jpg',b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
+    const w=Math.min(600,im.naturalWidth||600),h=Math.round(w*(im.naturalHeight||400)/(im.naturalWidth||600)),sc=im.closest('figure')?1:Math.min(1,(im.width||w)/w);return new Paragraph({children:[new ImageRun({type,data:a,transformation:{width:Math.round(w*sc),height:Math.round(h*sc)}})],spacing:{after:60}})};
+  const table=tb=>{const rows=[...tb.rows].map((tr,ri)=>new TableRow({tableHeader:ri===0&&tr.cells[0]?.tagName==='TH',children:[...tr.cells].map(td=>new TableCell({columnSpan:td.colSpan||1,
+    shading:td.tagName==='TH'?{type:ShadingType.CLEAR,color:'auto',fill:'E8EEF3'}:undefined,margins:{top:40,bottom:40,left:80,right:80},
+    children:[new Paragraph({children:runs(td,{size:18,bold:td.tagName==='TH'}),alignment:td.classList.contains('n')?AlignmentType.RIGHT:AlignmentType.LEFT})]}))}));
+   const hw=[...(tb.rows[0]?.cells||[])].map(c=>c.offsetWidth||1),tw=hw.reduce((a,b)=>a+b,0),cw=hw.map(w=>Math.max(500,Math.round(9072*w/tw)));
+   return new Table({rows,width:{size:9072,type:WidthType.DXA},columnWidths:cw})};
+  const walk=el=>{for(const n of el.children){const tg=n.tagName,cl=n.classList;
+   if(tg==='H1')kids.push(new Paragraph({children:[new TextRun({text:n.textContent,bold:true,size:36,color:ACC})],spacing:{after:80}}));
+   else if(tg==='H2')kids.push(new Paragraph({heading:HeadingLevel.HEADING_1,children:[new TextRun({text:n.textContent})]}));
+   else if(tg==='H3')kids.push(new Paragraph({heading:HeadingLevel.HEADING_2,children:[new TextRun({text:n.textContent})]}));
+   else if(tg==='P')kids.push(cl.contains('cap')?para(n,{italics:true,size:18,color:GREY}):cl.contains('small')||cl.contains('rp-sub')?para(n,{size:18,color:GREY}):para(n));
+   else if(tg==='TABLE'){kids.push(table(n));kids.push(new Paragraph({text:'',spacing:{after:60}}))}
+   else if(tg==='UL'||tg==='OL')for(const li of n.children)kids.push(new Paragraph({children:runs(li),bullet:{level:0},spacing:{after:60}}));
+   else if(tg==='FIGURE'){const im=n.querySelector('img');const p=im&&img(im);if(p)kids.push(p);const fc=n.querySelector('figcaption');if(fc)kids.push(para(fc,{italics:true,size:18,color:GREY}))}
+   else if(tg==='IMG'){const p=img(n);if(p)kids.push(p)}
+   else if(cl.contains('rp-chk'))kids.push(para(n,{bold:true},{border:{left:{style:BorderStyle.SINGLE,size:12,color:ACC,space:6}}}));
+   else if(tg==='DIV')walk(n)}};
+  walk(W.document.getElementById('rp'));
+  const doc=new Document({creator:'WML Consultants',title:`${title}: ${site}`,
+   styles:{default:{document:{run:{font:'Arial',size:22,color:INK}}},paragraphStyles:[{id:'Heading1',name:'Heading 1',basedOn:'Normal',next:'Normal',run:{font:'Arial',size:28,bold:true,color:ACC},paragraph:{spacing:{before:240,after:120}}},{id:'Heading2',name:'Heading 2',basedOn:'Normal',next:'Normal',run:{font:'Arial',size:24,bold:true,color:ACC},paragraph:{spacing:{before:180,after:80}}}]},
+   sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1417,bottom:1417,left:1417,right:1417}}},
+    footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.RIGHT,children:[new TextRun({text:`${title} · ${site} · page `,size:16,color:GREY}),new TextRun({children:[PageNumber.CURRENT],size:16,color:GREY})]})]})},children:kids}]});
+  const blob=await Packer.toBlob(doc),a=W.document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${title} ${site}`.replace(/[^A-Za-z0-9 ._-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90)+'.docx';W.document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);bt.textContent='Downloaded'}
+ catch(e){bt.textContent='Word download failed';console.error(e)}finally{bt.disabled=false;setTimeout(()=>{bt.textContent=t0},2500)}}
+
 {const q0=query;query=function(ll,label){q0(ll,label);if(VIEW!=='wt'&&IDX)viewPanel(ll,label)}}
 
 slipPanel();
