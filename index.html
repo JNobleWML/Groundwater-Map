@@ -31,6 +31,9 @@ button,input,select{font:inherit;color:inherit}
 #view button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 body:not(.v-wt) #mode,body:not(.v-wt) #near,body:not(.v-wt) #reqbox,body:not(.v-wt) #reqnote,body.nodepth #legendbox{display:none}
 body:not(.v-desk) .only-desk,body:not(.v-swra) .only-swra{display:none}
+.swl{margin:6px 0 4px;font-size:14px}.swl div{padding:7px 0;border-top:1px solid var(--rule)}.swl div:last-child{border-bottom:1px solid var(--rule)}
+.swl span{display:block;font-size:12.5px;color:var(--mute);margin-bottom:1px}.swl b{font-weight:600}.swl i{font-style:normal;color:var(--mute)}
+.act button.lnk{flex:1 1 40%;height:30px;border:0;background:none;color:var(--mute);font-weight:500;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .idl{margin:6px 0 0}.idl h3{font-size:13px;font-weight:600;margin:12px 0 2px}.idl .f{font-size:13.5px;margin:0 0 6px;padding-left:10px;border-left:2px solid var(--rule)}.idl .f b{font-weight:600}.idl .f span{color:var(--mute)}
 #mode button{border:0;background:none;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--mute)}
 #mode button[aria-pressed=true]{background:var(--acc);color:#141413;font-weight:600}
@@ -194,11 +197,10 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
     <label><input type="checkbox" id="lRd" checked> Roads</label>
     <label><input type="checkbox" id="lHy"><span class="sw" style="background:#00d5ff;height:3px;border-radius:1px"></span> Watercourses</label>
   </div>
-  <div class="only-desk"><h3>SLIP mapping (GeoDesk layers)</h3>
-  <p class="sub" style="margin:0 0 6px">Drawn in order: broad areas at the bottom, then zones, then lines and points on top.</p>
+  <div class="only-desk"><h3>Planning and environment (SLIP)</h3>
   <div id="slipL"></div></div>
   <div class="only-swra"><h3>SPP 2.9 Water: sensitive water resource areas</h3><div class="chk" id="swraL"></div>
-  <p class="sub" style="margin:6px 0 0">Indicative SLIP mapping (DPLH-116, WCORP-345); the Planning for Water Guidelines definitions govern.</p></div>
+</div>
   <h3>Background map</h3>
   <div class="seg" id="basemaps">
     <label><input type="radio" name="bm" value="topo" checked> Topographic (Geoscience Australia)</label>
@@ -380,7 +382,9 @@ const FULL_BUDGET=SMALL?7e6:60e6;   // phones: about three sheets at full detail
 let fullBusy=false,fullAgain=false;   // cells held at full detail (~10 bytes each); farther sheets fall back to the coarse copy
 function evict(s){if(s.tier!=='full')return;Object.assign(s,s.ovd,{meta:s.ovmeta,tier:'ov'});render(s);const u=s.hurl;s.hurl=s.ovhurl;
  if(s.hov){if(s.ovhurl){s.hov.setUrl(s.ovhurl);s.hov.setBounds(L.latLngBounds(s.meta.bounds))}else{s.hov.remove();s.hov=null}}if(u&&u!==s.ovhurl)setTimeout(()=>URL.revokeObjectURL(u),2000)}
-async function ensureFull(){if(fullBusy){fullAgain=true;return}fullBusy=true;
+let HOLDT=0;   // a report is waiting on full-detail sheets until this time
+async function ensureFull(force){if(force)HOLDT=Date.now()+150000;if(!force&&Date.now()>HOLDT&&!$('#lDepth').checked){if(!fullBusy)for(const s of SHEETS)if(s.tier==='full')evict(s);return}   // depth layer hidden: free the full-detail sheets
+ if(fullBusy){fullAgain=true;return}fullBusy=true;
  try{do{fullAgain=false;const B=map.getBounds().pad(SMALL?0.3:1),c=map.getCenter(),d=m=>(((m.sheet[0]+m.sheet[2])/2-c.lng)**2+((m.sheet[1]+m.sheet[3])/2-c.lat)**2);
   const dpr=Math.min(devicePixelRatio||1,2),onScreen=m=>(map.latLngToContainerPoint([m.sheet[1],m.sheet[2]]).x-map.latLngToContainerPoint([m.sheet[1],m.sheet[0]]).x)*dpr;
   const cand=IDX.sheets.filter(m=>B.intersects(L.latLngBounds([m.sheet[1],m.sheet[0]],[m.sheet[3],m.sheet[2]]))&&(!m.ov||onScreen(m)>(m.ov4||m.ov).nx*1.25)).sort((x,y)=>d(x)-d(y));   // full detail only once the coarse copy would look blocky on screen
@@ -472,7 +476,7 @@ function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)m
   <dl class="kv"><dt>Watertable (highest)</dt><dd>${(g-v.dmin).toFixed(1)} m AHD</dd><dt>Confidence</dt><dd>${CONF[v.conf]?.[1]||''}</dd></dl>
   <details class="more"${MORE?' open':''}><summary>More detail</summary><dl class="kv"><dt>Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})</dt><dd>${g.toFixed(1)} m AHD</dd><dt>Aquifer domain</dt><dd>${esc(domName(v.dom,v.block))}</dd>
    <dt>Model error in this domain</dt><dd>±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE</dd>${v.sd!=null?`<dt>Kriging SD</dt><dd>${v.sd.toFixed(1)} m</dd>`:''}</dl></details>
-  <div class="act"><button id="rpOpen" class="pri">Groundwater report</button><button id="rpDesk">Desktop study</button><button id="copy">Copy text</button><button id="link">Copy link</button></div>`;
+  <div class="act"><button id="rpOpen" class="pri">Groundwater report</button><button id="rpDesk">Desktop study</button><button id="copy" class="lnk">Copy text</button><button id="link" class="lnk">Copy link</button></div>`;
  $('#near').innerHTML=`${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level carried to this site along the model's shape: model at the site + (bore level − model at the bore), so the watertable follows the ground as the model does rather than staying flat. Shallow/perched records are local and are not carried over."))}
   ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m is flagged as local water (it may be perched or seasonal). Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
   ${sec('Driller notes and logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, carried to this site the same way as bore levels. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
@@ -553,12 +557,12 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  W.document.open();W.document.write(rpShell(kind));W.document.close();const A=W.document.getElementById('rp'),R={get hidden(){return W.closed}};
  W.document.getElementById('rpClose').onclick=()=>W.close();W.document.getElementById('rpPrint').onclick=()=>W.print();
  // the report always uses the full-detail sheets, never the coarse preview
- const ll0=last.ll,lab=last.label;let _sp='';const studyP=kind!=='desk'?null:runStudy(ll0,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp});if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull();
+ const ll0=last.ll,lab=last.label;let _sp='';const studyP=kind!=='desk'?null:runStudy(ll0,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp});if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull(true);
  const k0=1/Math.cos(ll0.lat*Math.PI/180),P0=L.CRS.EPSG3857.project(ll0),FB=L.latLngBounds(L.CRS.EPSG3857.unproject(L.point(P0.x-3000*k0,P0.y-2000*k0)),L.CRS.EPSG3857.unproject(L.point(P0.x+3000*k0,P0.y+2000*k0)));
  const need=IDX.sheets.filter(m=>L.latLngBounds(m.bounds).intersects(FB)).map(m=>m.name);let full=false;
  for(const t0=Date.now();Date.now()-t0<120000;){if(need.every(n=>BYNAME[n]?.tier==='full')){full=true;break}if(R.hidden)return;await new Promise(r=>setTimeout(r,400))}
  query(ll0,lab);const L_=last,{v,e,E,N,nb,shal,rq}=L_;if(!v)return;A.innerHTML=`<p class="small">Preparing the groundwater figure…</p>${kind==='desk'?`<p class="small" id="rpProg">${_sp||'Querying SLIP mapping…'}</p>`:''}`;
- const fig=await siteFigure(L_.ll),figURL=fig.toDataURL('image/png'),lg=await logPNG(v,rq,e,shal);fig.width=fig.height=0;if(R.hidden)return;
+ HOLDT=0;const fig=await siteFigure(L_.ll),figURL=fig.toDataURL('image/png'),lg=await logPNG(v,rq,e,shal);fig.width=fig.height=0;if(R.hidden)return;
  const date=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'}),site=L_.label||`${L_.ll.lat.toFixed(5)}, ${L_.ll.lng.toFixed(5)}`,g=v.ground;
  const conf=(CONF[v.conf]?.[1]||''),b=+$('#base').value||0,s=+$('#sep').value||0,d=v.dmin-rq,vc=d>=e.medae?['#1f7a3a','Meets the required separation, outside the typical model error']:d>=0?['#a35f00','Marginal: meets the requirement within the typical model error; confirm on site']:['#b3261e','Does not meet the required separation; groundwater likely within it'];
  const rows=[];for(const x of nb.slice(0,6)){const{r,I}=x,kk=r[I.kind];rows.push([esc(r[I.ref])+(r[I.name]&&r[I.name]!==r[I.ref]?`<br><span class="small">${esc(r[I.name])}</span>`:''),esc(r[I.ag]||'BoM NGIS / DWER')+(kk==='sh'?' (shallow or perched)':''),Math.round(x.d),(r[I.min]===r[I.max]?r[I.min]:r[I.min]+' to '+r[I.max]),r[I.first]&&r[I.first]!=='1900'?(r[I.first]===r[I.last]?r[I.first]:r[I.first]+'–'+r[I.last]):'undated'])}
@@ -856,6 +860,12 @@ const ALL=OVL.concat(SWL),isSw=id=>ALL.find(o=>o[0]===id)?.[7]==='swra';
 const RANK={g250:1,gcz:2,gbr:2,szn:3,sys:3,wasg:4,sl:4,sal:5,riwi:5,pdw:6,ass:7,fl:8,bpa:8,lps:8,achp:9,ach:9,whpz:10,csd:11,s250:12,s50:12,spp:13,dtgw:13,cad:14,wis:15,flp:15,dh:15,ssite:15,
  sewd:1,phc:2,swa:3,swb:3,swh:3,swi:4,swc:4,swd:4,swe:4,swf:5,swg:5,scd:6,pdw2:7,whp2:8};LQL.forEach(q=>RANK['lq'+q[1]]=4);
 const viewOk=id=>isSw(id)?VIEW==='swra':VIEW==='desk';
+const SWG={};
+function swraSync(){const by={};for(const o of SWL)if(OVON.has(o[0]))(by[o[3]]??=[]).push(o[4]);
+ for(const svc of new Set(SWL.map(o=>o[3]))){const show=(by[svc]||[]).join(',');let Ly=SWG[svc];if(!show){Ly?.remove();continue}
+  if(!Ly)Ly=SWG[svc]=new SlipLayer('',{svc,show,opacity:.6,minZoom:5,tileSize:512,pane:'slip',zIndex:svc==='Infrastructure_and_Utilities'?1:5,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP), CC BY 4.0'});
+  else if(Ly.options.show!==show){Ly.options.show=show;if(Ly._map)Ly.redraw()}
+  VIEW==='swra'?Ly.addTo(map):Ly.remove()}}
 const SlipLayer=L.TileLayer.extend({getTileUrl(c){const s=this.getTileSize(),nw=c.scaleBy(s),z=c.z,P=L.CRS.EPSG3857,a=P.project(this._map.unproject(nw,z)),b=P.project(this._map.unproject(nw.add(s),z));
  return `${SLIPB}${this.options.svc}/MapServer/export?bbox=${a.x.toFixed(1)},${b.y.toFixed(1)},${b.x.toFixed(1)},${a.y.toFixed(1)}&bboxSR=3857&imageSR=3857&size=${s.x},${s.y}&dpi=96&format=png32&transparent=true&layers=show:${this.options.show}&f=image`}});
 const OVLAY={},OVON=new Set(),_leg={};let VIEW='wt',SWRA_INIT=false;
@@ -868,9 +878,9 @@ function slipPanel(){const G=[...new Set(OVL.map(o=>o[1]))];
 function slipCounts(){document.querySelectorAll('#slipL details.sg').forEach(d=>{const n=[...d.querySelectorAll('input[data-ov]')].filter(i=>i.checked).length;d.querySelector('.n').textContent=n?` · ${n} on`:''});
  const z=map.getZoom();for(const o of ALL){const h=document.querySelector(`#layers input[data-ov="${o[0]}"]`)?.parentNode.querySelector('.zh');if(h)h.hidden=!(OVON.has(o[0])&&z<o[6])}}
 async function setOv(id,on){const o=ALL.find(x=>x[0]===id);if(!o)return;const cb=document.querySelector(`#layers input[data-ov="${id}"]`);if(cb)cb.checked=on;const lg=document.querySelector(`#layers [data-lg="${id}"]`);
- if(on){OVON.add(id);(OVLAY[id]??=new SlipLayer('',{svc:o[3],show:o[4],opacity:o[5],minZoom:o[6],tileSize:512,pane:'slip',zIndex:RANK[id]||6,updateWhenZooming:false,keepBuffer:1,attribution:'Overlays © State of WA (SLIP), CC BY 4.0'}));if(viewOk(id))OVLAY[id].addTo(map);
+ if(on){OVON.add(id);if(isSw(id))swraSync();else (OVLAY[id]??=new SlipLayer('',{svc:o[3],show:o[4],opacity:o[5],minZoom:o[6],tileSize:512,pane:'slip',zIndex:RANK[id]||6,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP), CC BY 4.0'}));if(!isSw(id)&&viewOk(id))OVLAY[id].addTo(map);
   if(lg){lg.hidden=false;lg.innerHTML='<span class="sub">Loading legend…</span>';const it=await legendFor(o[3],o[4]);lg.innerHTML=it.slice(0,14).map(x=>`<span><img src="${x.img}" alt="">${esc(x.t)}</span>`).join('')+(it.length>14?`<span class="sub">+ ${it.length-14} more classes</span>`:'')}}
- else{OVON.delete(id);OVLAY[id]?.remove();if(lg){lg.hidden=true;lg.innerHTML=''}}
+ else{OVON.delete(id);isSw(id)?swraSync():OVLAY[id]?.remove();if(lg){lg.hidden=true;lg.innerHTML=''}}
  slipCounts();writeHash()}
 map.on('zoomend',slipCounts);
 
@@ -1136,14 +1146,14 @@ async function slipFigure(ll,svc,show,buf,title,siteTxt,op=.8,cad=true){const S=
 
 // ---------- map types: Water table (the screening map), Desktop study (SLIP layers), SWRA (SPP 2.9 Water) ----------
 const DEPTH_PANES=['model','smooth','hill'],BORECB=['#bWT','#bSH','#bNW','#bNT','#bWP'],WTSAVE={};
-function setDepth(on){$('#lDepth').checked=on;for(const p of DEPTH_PANES)map.getPane(p).style.display=on?'':'none';document.body.classList.toggle('nodepth',!on);gwCount();writeHash()}
+function setDepth(on){$('#lDepth').checked=on;for(const p of DEPTH_PANES)map.getPane(p).style.display=on?'':'none';document.body.classList.toggle('nodepth',!on);gwCount();writeHash();if(IDX)ensureFull()}
 $('#lDepth').addEventListener('change',e=>setDepth(e.target.checked));
 function setView(v,init){if(!['wt','desk','swra'].includes(v))v='wt';const prev=init?'wt':VIEW;if(v===VIEW&&!init)return;VIEW=v;
  document.body.classList.remove('v-wt','v-desk','v-swra');document.body.classList.add('v-'+v);
  document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
  if(v==='wt'){setDepth(true);if(WTSAVE.b)BORECB.forEach((q,i)=>$(q).checked=WTSAVE.b[i])}
  else if(prev==='wt'){WTSAVE.b=BORECB.map(q=>$(q).checked);setDepth(false);BORECB.forEach(q=>$(q).checked=false)}   // depth and bores off; one tick in Layers brings them back
- for(const id of OVON){const L_=OVLAY[id];if(L_)viewOk(id)?L_.addTo(map):L_.remove()}
+ for(const id of OVON){const L_=OVLAY[id];if(L_)viewOk(id)?L_.addTo(map):L_.remove()}swraSync();
  if(v==='swra'&&!SWRA_INIT){SWRA_INIT=true;SWRA_DEFAULT.forEach(id=>setOv(id,true))}
  $('#gwGrp').open=v==='wt';gwCount();slipCounts();drawBores();if(last?.ll&&!init)query(last.ll,last.label);writeHash()}
 function gwCount(){const n=['#lDepth',...BORECB].filter(q=>$(q).checked).length;$('#gwGrp .n').textContent=n?` · ${n} on`:''}
@@ -1161,6 +1171,7 @@ const LBL={code:'Code',descriptn:'Description',unitname:'Unit',mu_symbol:'Map un
  zone:'Zone',scheme_nam:'Scheme',scheme_no:'Scheme no.',designation:'Designation',planningarea:'Planning area',risk_category:'Risk',risk_class:'Class',tds_mg_l_:'TDS (mg/L)',name:'Name',status:'Status',priority:'Priority',ext_type:'Extent',hyd_name:'Waterway',hydronym:'Area',location:'Location',
  fldlvl_100:'1% AEP level (m AHD)',ach_identifier:'ID',place_type:'Type',place_status:'Status',classification:'Classification',css_site_id:'Site ID',plan_lot_number:'Lot',holeid:'Hole',holetype:'Type',maxdepth:'Depth (m)',operator:'Operator',contour:'Depth to groundwater (m)',
  sheet_name:'Sheet',number_:'Number',sheet_numb:'Number',edition:'Edition',decode:'Rating',sd_number:'District',sd_name:'Name',feature_type:'Feature',unique_id:'Site',map_unit:'Map unit',agefrom:'Age from',ageto:'Age to'};
+const tc_=x=>/[a-z]/.test(x)||/\d/.test(x)||x.length<4?x:x.toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase()).replace(/\b(Of|And|The|To|In)\b/g,w=>w.toLowerCase());
 const SKIPF=/^(objectid|id|gid|shape|st_area|st_perimeter|globalid|ufi|.*_date|crt_|dev_by|cap_|data_srce|srce_id)/;
 let _idTok=0;
 async function identifyAt(ll,ids){const z=map.getZoom(),tol=Math.max(5,Math.round(10*40075016*Math.cos(ll.lat*Math.PI/180)/(256*2**z)));
@@ -1171,7 +1182,7 @@ async function identifyAt(ll,ids){const z=map.getZoom(),tol=Math.max(5,Math.roun
   try{const d=await(await fetch(`${SLIPB}${svc}/MapServer/${lid}/query?${q}`)).json();if(d.error)throw 0;return{o,m,lid,feats:(d.features||[]).map(f=>{const a={};for(const k in f.attributes)a[k.toLowerCase()]=f.attributes[k];return a})}}
   catch(e){return{o,m,lid,feats:[],failed:true}}}))}
 function featHTML(id,m,a){const F={};for(const f of m.fields||[])F[f.name.toLowerCase()]=f;
- const val=k=>{let x=a[k];if(x==null)return'';x=String(x).trim();if(!x||x==='N/A'||x==='0'&&k==='scheme_no')return'';if(F[k]?.type==='esriFieldTypeDate'&&/^\d+$/.test(x))return new Date(+x).toLocaleDateString('en-AU');return x};
+ const val=k=>{let x=a[k];if(x==null)return'';x=String(x).trim();if(!x||x==='N/A'||x==='0'&&k==='scheme_no')return'';if(F[k]?.type==='esriFieldTypeDate'&&/^\d+$/.test(x))return new Date(+x).toLocaleDateString('en-AU');return tc_(x)};
  if(id==='ach'&&/^y/i.test(val('culturally_sensitive')))a={...a,name:'(culturally sensitive, not shown)'};
  let keys=(KEYF[id]||[]).filter(k=>k in a);if(!keys.length){const d=(m.displayField||'').toLowerCase();keys=[d,...Object.keys(a).filter(k=>k!==d&&!SKIPF.test(k))].filter(k=>k&&val(k)).slice(0,4)}
  if(id==='cad'){const ad=[a.road_number_1,a.road_name,a.road_type].map(x=>String(x??'').trim()).filter(Boolean).join(' ');return`<div class="f"><b>${esc([ad,String(a.locality??'').trim()].filter(Boolean).join(', ')||'Lot')}</b>${a.land_id?` <span>· land ID ${esc(a.land_id)}</span>`:''}</div>`}
@@ -1182,21 +1193,23 @@ function featHTML(id,m,a){const F={};for(const f of m.fields||[])F[f.name.toLowe
 async function viewPanel(ll,label){rescueReq();const tok=++_idTok,v=last?.v,Z=mgaZ(ll.lng),[E,N]=proj4('WGS84','MGA'+Z,[ll.lng,ll.lat]),e=v?err(v.dom,v.block):null;
  const ids=VIEW==='swra'?SWL.map(o=>o[0]):[...OVON].filter(id=>!isSw(id));
  $('#out').innerHTML=`<p class="place"><b>${esc(label||`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`)}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA${Z} ${E.toFixed(0)} E ${N.toFixed(0)} N</p>
-  ${VIEW==='swra'?'<div class="verdict" id="swv">Checking SPP 2.9 Water mapping…</div>':''}
-  <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water mapping at this point':'Mapped at this point'}</h2><div class="idl" id="idl">${ids.length?'<p class="sub">Looking up…</p>':'<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>'}</div>
+  <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water at this point':'Mapped at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':'<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>'}</div>
   ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD</div></dd></dl>`:''}
-  <div class="act"><button id="rpDesk" class="pri">Desktop study</button><button id="rpOpen">Groundwater report</button><button id="link">Copy link</button></div>`;
+  <div class="act"><button id="rpDesk" class="pri">Desktop study</button><button id="rpOpen">Groundwater report</button><button id="link" class="lnk">Copy link</button></div>`;
  $('#rpDesk').onclick=()=>openReport('desk');$('#rpOpen').onclick=()=>openReport('gw');if(!v){$('#rpOpen').disabled=$('#rpDesk').disabled=true}
  $('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
  if(!ids.length)return;const R_=await identifyAt(ll,ids);if(tok!==_idTok||!$('#idl'))return;
  const hits=R_.filter(r=>r.feats.length),fail=R_.filter(r=>r.failed),by=new Map();for(const r of hits){const k=r.o[0];if(!by.has(k))by.set(k,{o:r.o,rows:[]});by.get(k).rows.push(...r.feats.map(a=>featHTML(k,r.m,a)))}
  $('#idl').innerHTML=(by.size?[...by.values()].map(({o,rows})=>`<h3>${esc(o[2])}</h3>${[...new Set(rows)].slice(0,4).join('')}`).join(''):`<p class="sub">${VIEW==='swra'?'None of the SPP 2.9 Water layers is mapped at this point.':'None of the layers you have on is mapped at this point.'}</p>`)
   +(VIEW==='desk'&&ids.length<ALL.length?`<p class="sub">Only layers that are on are checked${ids.length?` (${[...new Set(ids)].length})`:''}.</p>`:'')+(fail.length?`<p class="sub">Could not check: ${esc([...new Set(fail.map(r=>r.o[2]))].join(', '))}. Try again.</p>`:'');
- if(VIEW==='swra'){const sw=hits.filter(r=>/^sw[a-i]$/.test(r.o[0])).map(r=>r.o[2]),pd=hits.find(r=>r.o[0]==='pdw2'),wh=hits.find(r=>r.o[0]==='whp2'),sd=hits.find(r=>r.o[0]==='sewd');
-  const bad=sw.length||pd||wh,vb=$('#swv');vb.className='verdict '+(bad?'v-mid':'v-ok');
-  vb.innerHTML=(sw.length?`In a mapped sensitive water resource area: ${esc(sw.map(x=>x.split(')')[0]+')').join(', '))}.`:'Not in a mapped sensitive water resource area.')
-   +(pd?`<span class="vline">In a public drinking water source area${pd.feats[0].priority?` (${esc(pd.feats[0].priority)})`:''}.</span>`:'')+(wh?'<span class="vline">In a wellhead protection zone.</span>':'')+(hits.find(r=>r.o[0]==='phc')?'<span class="vline">In the Peel-Harvey Coastal Plain Catchment.</span>':'')+(hits.find(r=>r.o[0]==='scd')?'<span class="vline">In the Swan Canning Development Control Area.</span>':'')
-   +`<span class="vline">${sd?`In sewer district ${esc([sd.feats[0].sd_number,sd.feats[0].sd_name].filter(Boolean).join(' '))}.`:'Not in a mapped Water Corporation sewer district.'}</span><span class="vline" style="font-weight:400">Indicative mapping; confirm against the Planning for Water Guidelines.</span>`}}
+ if(VIEW==='swra'){const hit=id=>hits.find(r=>r.o[0]===id),sw=hits.filter(r=>/^sw[a-i]$/.test(r.o[0])).map(r=>r.o[2]),pd=hit('pdw2'),wh=hit('whp2'),sd=hit('sewd'),no='<i>Not mapped here</i>';
+  const row=(t,v)=>`<div><span>${t}</span>${v}</div>`,nm=x=>esc(tc_(String(x??'').trim()));
+  $('#swv').innerHTML=row('Sensitive water resource area',sw.length?sw.map(x=>`<b>${esc(x)}</b>`).join('<br>'):no)
+   +row('Public drinking water source area',pd?`<b>${nm(pd.feats[0].name)}</b>${pd.feats[0].priority?` (${esc(pd.feats[0].priority)})`:''}`:no)
+   +row('Wellhead protection zone',wh?`<b>${nm(wh.feats[0].name)||'Mapped here'}</b>`:no)
+   +(hit('phc')?row('Catchment','<b>Peel-Harvey Coastal Plain</b>'):'')+(hit('scd')?row('Swan Canning','<b>Development Control Area</b>'):'')
+   +row('Water Corporation sewer district',sd?`<b>${esc(sd.feats[0].sd_number||'')} ${nm(sd.feats[0].sd_name)}</b>`:no);
+  if(fail.length)$('#swv').insertAdjacentHTML('beforeend',`<p class="sub">Could not check: ${esc([...new Set(fail.map(r=>r.o[2]))].join(', '))}. Tap the map again.</p>`)}}
 {const q0=query;query=function(ll,label){q0(ll,label);if(VIEW!=='wt'&&IDX)viewPanel(ll,label)}}
 
 slipPanel();
