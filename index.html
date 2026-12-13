@@ -49,6 +49,7 @@ body:not(.v-desk) .only-desk,body:not(.v-swra) .only-swra{display:none}
 #layers h3{font-size:13px;font-weight:600;margin:14px 0 6px}#layers h3:first-child{margin-top:0}
 .chk{display:grid;gap:2px}.chk label{display:flex;align-items:center;gap:8px;font-size:14px;min-height:30px;cursor:pointer}
 .chk input{width:18px;height:18px;margin:0;accent-color:#141413}
+#layers details.sg{margin:0;padding:0;font-size:14px}#gwGrp{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 0 4px!important}#gwGrp summary{cursor:pointer;font-size:14px;font-weight:500;padding:7px 0}#gwGrp summary .n{color:var(--mute);font-weight:400}#gwGrp .chk{padding:0 0 8px}
 #slipL details.sg{border-top:1px solid var(--rule)}#slipL details.sg:last-child{border-bottom:1px solid var(--rule)}
 #slipL summary{cursor:pointer;font-size:14px;font-weight:500;padding:7px 0}#slipL summary .n{color:var(--mute);font-weight:400}
 #slipL .chk{padding:0 0 8px}#slipL .chk label{align-items:flex-start;font-size:13px;line-height:1.35;min-height:26px;padding:3px 0}#slipL .chk input{flex:none;margin-top:1px}
@@ -180,13 +181,15 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 <div class="legendbox" id="legendbox"><div class="cap" id="legcap"></div><div id="legend" class="legend"></div><div class="legflat"><i></i>Tidal or salt flat: not modelled</div></div>
 <div id="layers" hidden>
   <h3>On the map</h3>
-  <div class="chk">
+  <details class="sg" id="gwGrp" open><summary>Groundwater<span class="n"></span></summary><div class="chk">
     <label><input type="checkbox" id="lDepth" checked><span class="sw" style="background:linear-gradient(90deg,#1f4e9e,#a6dba0,#fdae61,#a50026)"></span> Groundwater depth (WML model)</label>
     <label><input type="checkbox" id="bWT" checked><span class="sw" style="background:#111"></span> Watertable bores</label>
     <label><input type="checkbox" id="bSH" checked><span class="sw" style="background:#d01c8b"></span> Shallow / perched records</label>
     <label><input type="checkbox" id="bNW"><span class="sw" style="background:#8c8c8c"></span> Deep / confined heads</label>
     <label><input type="checkbox" id="bNT" checked><span class="sw" style="background:#1f78b4;border-radius:1px;transform:rotate(45deg)"></span> Driller notes and logs</label>
     <label><input type="checkbox" id="bWP" checked><span class="sw" style="background:#ff3fa4"></span> WML test holes</label>
+  </div></details>
+  <div class="chk" id="baseChk">
     <label><input type="checkbox" id="lLoc" checked> Localities</label>
     <label><input type="checkbox" id="lRd" checked> Roads</label>
     <label><input type="checkbox" id="lHy"><span class="sw" style="background:#00d5ff;height:3px;border-radius:1px"></span> Watercourses</label>
@@ -1133,7 +1136,7 @@ async function slipFigure(ll,svc,show,buf,title,siteTxt,op=.8,cad=true){const S=
 
 // ---------- map types: Water table (the screening map), Desktop study (SLIP layers), SWRA (SPP 2.9 Water) ----------
 const DEPTH_PANES=['model','smooth','hill'],BORECB=['#bWT','#bSH','#bNW','#bNT','#bWP'],WTSAVE={};
-function setDepth(on){$('#lDepth').checked=on;for(const p of DEPTH_PANES)map.getPane(p).style.display=on?'':'none';document.body.classList.toggle('nodepth',!on);writeHash()}
+function setDepth(on){$('#lDepth').checked=on;for(const p of DEPTH_PANES)map.getPane(p).style.display=on?'':'none';document.body.classList.toggle('nodepth',!on);gwCount();writeHash()}
 $('#lDepth').addEventListener('change',e=>setDepth(e.target.checked));
 function setView(v,init){if(!['wt','desk','swra'].includes(v))v='wt';const prev=init?'wt':VIEW;if(v===VIEW&&!init)return;VIEW=v;
  document.body.classList.remove('v-wt','v-desk','v-swra');document.body.classList.add('v-'+v);
@@ -1142,7 +1145,9 @@ function setView(v,init){if(!['wt','desk','swra'].includes(v))v='wt';const prev=
  else if(prev==='wt'){WTSAVE.b=BORECB.map(q=>$(q).checked);setDepth(false);BORECB.forEach(q=>$(q).checked=false)}   // depth and bores off; one tick in Layers brings them back
  for(const id of OVON){const L_=OVLAY[id];if(L_)viewOk(id)?L_.addTo(map):L_.remove()}
  if(v==='swra'&&!SWRA_INIT){SWRA_INIT=true;SWRA_DEFAULT.forEach(id=>setOv(id,true))}
- slipCounts();drawBores();if(last?.ll&&!init)query(last.ll,last.label);writeHash()}
+ $('#gwGrp').open=v==='wt';gwCount();slipCounts();drawBores();if(last?.ll&&!init)query(last.ll,last.label);writeHash()}
+function gwCount(){const n=['#lDepth',...BORECB].filter(q=>$(q).checked).length;$('#gwGrp .n').textContent=n?` · ${n} on`:''}
+['#lDepth',...BORECB].forEach(q=>$(q).addEventListener('change',gwCount));
 $('#view').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 // what is mapped at the clicked point: every overlay on in this view (all SPP 2.9 layers in the SWRA view)
 const _lm={},layerMeta=(svc,id)=>_lm[svc+'/'+id]??=fetch(`${SLIPB}${svc}/MapServer/${id}?f=json`).then(r=>r.json()).catch(()=>({}));
