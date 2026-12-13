@@ -1059,7 +1059,7 @@ function buildStudy(R,ll){const s={},flags=[],gaps=[];
   else if(!S.swra_failed)S.details+=' The site is not within a mapped SPP 2.9 sensitive water resource area (indicative mapping; the Planning for Water Guidelines definition governs).';
   if(fe_(R,'Peel-Harvey Coastal Plain Catchment').length){S.peel=true;S.details+=' The site is within the Peel-Harvey Coastal Plain Catchment.'}
   if(fe_(R,'Swan Canning Development Control Area').length){S.swan_dca=true;S.details+=' The site is within the Swan Canning Development Control Area.'}
-  const sd=f1_(R,'Sewer District');if(Object.keys(sd).length){S.sewer=[txt_(sd.sd_number),txt_(sd.sd_name)].filter(Boolean).join(' ');S.details+=` The site is within Water Corporation sewer district ${S.sewer}; connection availability should be confirmed with the Water Corporation.`}
+  const sd=f1_(R,'Sewer District');if(Object.keys(sd).length){S.sewer=[txt_(sd.sd_number),tc_(txt_(sd.sd_name))].filter(Boolean).join(' ');S.details+=` The site is within Water Corporation sewer district ${S.sewer}; connection availability should be confirmed with the Water Corporation.`}
   else if(st_(R,'Sewer District')==='empty')S.details+=' The site is not within a mapped Water Corporation sewer district.';
   s.water_resources=S}
  {const S={in_wellhead_zone:false,details:'',flags:[]},a=f1_(R,'Wellhead Protection Zones');
@@ -1235,7 +1235,7 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?g
  const ids=VIEW==='swra'?SWL.map(o=>o[0]):[...OVON].filter(id=>!isSw(id));
  $('#out').innerHTML=`<p class="place"><b>${esc(label||`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`)}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA${Z} ${E.toFixed(0)} E ${N.toFixed(0)} N</p>
   <label class="lotsw"><input type="checkbox" id="lotOn"${LOTMODE?' checked':''}> Use the whole lot</label><p class="sub" id="lotInfo"${LOTMODE?'':' hidden'}>Finding the lot…</p>
-  <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':'<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>'}</div>
+  <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':`<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>`}</div>
   ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD</div></dd></dl>`:''}
   <h2 style="margin-top:14px">Distances ${LOTMODE?'from the lot':'from the site'}</h2><div class="swl" id="dist"><p class="sub">Measuring…</p></div>
   <div class="act"><button id="rpDesk" class="pri">Desktop study</button><button id="rpSse">SSE desktop</button><button id="rpOpen">Groundwater report</button><button id="link" class="lnk">Copy link</button></div>`;
@@ -1294,7 +1294,7 @@ async function runDistances(ll,lot){const site=makeSite(ll,lot),out={};
  await Promise.all(DIST.map(async([k,lab,svc,ids,rad,src,keep,desc])=>{const res={label:lab,searched:rad,src,d:null,info:'',n:0,failed:false,within40:0};
   await Promise.all(ids.map(async id=>{try{const d=await slipPost(svc,id,{...geomParams(ll,lot),spatialRel:'esriSpatialRelIntersects',distance:rad,units:'esriSRUnit_Meter',outFields:'*',returnGeometry:'true',outSR:'4326',maxAllowableOffset:'0.00002',resultRecordCount:'200'});
    for(const f of d.features||[]){const a=lowA(f.attributes);if(keep&&!keep(a))continue;const dd=siteDist(site,f.geometry);if(!isFinite(dd))continue;res.n++;if(dd<=40)res.within40++;
-    if(res.d==null||dd<res.d){res.d=dd;res.attrs=a;res.info=desc?desc(a).filter(x=>x&&!/^(n\/a|unknown|null)$/i.test(String(x).trim())).map(String).join(', '):''}}}catch(e){res.failed=true}}));
+    if(res.d==null||dd<res.d){res.d=dd;res.attrs=a;res.info=desc?desc(a).filter(x=>x&&String(x).trim()&&!/^(n\/a|unknown|null)$/i.test(String(x).trim())).map(String).join(', '):''}}}catch(e){res.failed=true}}));
   out[k]=res}).concat([coastWithin(lot?.centroid||ll).then(c=>{out.coast={label:'Coastline',src:'Landgate Coastline (LGATE-070), generalised',...c}}).catch(()=>{out.coast={label:'Coastline',failed:true}})]));
  return out}
 const fmtDist=(r,lotOn)=>!r||r.failed?'Could not check':r.label==='Coastline'?(r.within==null?`More than ${r.searched.toLocaleString('en-AU')} m`:`Within ${r.within.toLocaleString('en-AU')} m`):
@@ -1354,7 +1354,7 @@ function sseRows(study,L_){const S=study.sections,R=study.raw,D=study.distances|
   else add('Slope','2 m contours could not be checked.',null,'measure slope over the LAA with an inclinometer (AS/NZS 1547 Table D1)')}
  for(const f of ['Exposure & Aspect','Rock Outcrops'])add(f,'Field assessment.',null,'field-only item');
  {const nv=R['Native Vegetation Extent'],pe=R['Pre-European Vegetation'],b=[];if(nv?.success)b.push(nv.count?`mapped as native vegetation (${[nv.features[0].comments,nv.features[0].orthophoto].filter(x=>x&&x!=='N/A').map(String).join(', ')}, DPIRD-005)`:'not mapped as native vegetation extent (DPIRD-005)');
-  const p=pe?.features?.[0];if(p){const t=[p.struct_des,p.flor_desc].map(x=>String(x??'').trim()).filter(x=>x&&x!=='N/A'&&!/^\d+$/.test(x));if(t.length)b.push(`pre-European vegetation: ${t.join('; ')} (DPIRD-006)`)}
+  const p=pe?.features?.[0];if(p){const t=[p.system?`${tc_(String(p.system).trim())} system`:'',p.struct_des].map(x=>String(x??'').trim()).filter(x=>x&&x!=='N/A'&&!/^\d+$/.test(x));if(t.length)b.push(`pre-European vegetation: ${t.join('; ')} (DPIRD-006)`)}
   const vt=b.join('; ');add('Vegetation',vt?vt[0].toUpperCase()+vt.slice(1)+'.':'',null,'vegetation cover is a field rating')}
  add('Imported fill','Field assessment.',null,'field-only item');
  {const c=D.coast,w=D.wet,b=[],near=[];if(c&&!c.failed){b.push(`coastline ${c.within==null?`not within ${c.searched} m`:`within ${c.within} m`} (Landgate Coastline, LGATE-070, generalised and not a surveyed high-water mark)`);near.push(c.within)}
