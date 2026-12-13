@@ -438,7 +438,7 @@ new MutationObserver(()=>{$('#status2').textContent=$('#status').textContent}).o
 let HASH_OK=false,MORE=false;
 function writeHash(){if(!HASH_OK)return;const q=new URLSearchParams();
  if(last?.ll)q.set('s',last.ll.lat.toFixed(5)+','+last.ll.lng.toFixed(5));else{const c=map.getCenter();q.set('c',c.lat.toFixed(4)+','+c.lng.toFixed(4))}
- q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1');if(LOTMODE)q.set('lot','1')}
+ q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}if(!LOTMODE)q.set('lot','0');
  if(last?.label&&!/^-?\d/.test(last.label))q.set('n',last.label);history.replaceState(null,'','#'+q.toString())}
 function readHash(){const q=new URLSearchParams(location.hash.slice(1)),ll=s=>{const a=(s||'').split(',').map(Number);return a.length===2&&a.every(isFinite)?L.latLng(a[0],a[1]):null};
  return{s:ll(q.get('s')),c:ll(q.get('c')),z:+q.get('z')||null,m:q.get('m'),b:q.get('b'),sep:q.get('sep'),bm:q.get('bm'),n:q.get('n'),o:q.get('o'),v:q.get('v'),d:q.get('d'),lot:q.get('lot')}}
@@ -563,12 +563,12 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  W.document.open();W.document.write(rpShell(kind));W.document.close();const A=W.document.getElementById('rp'),R={get hidden(){return W.closed}};
  W.document.getElementById('rpClose').onclick=()=>W.close();W.document.getElementById('rpPrint').onclick=()=>W.print();
  // the report always uses the full-detail sheets, never the coarse preview
- const ll0=last.ll,lab=last.label;let _sp='';const lot0=LOTMODE&&VIEW!=='wt'?LOTSEL:null,studyP=kind==='gw'?null:runStudy(ll0,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp},lot0);if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull(true);
+ const ll0=last.ll,lab=last.label;let _sp='';const lotP0=LOTMODE?(LOTSEL&&lotHas(LOTSEL,ll0)?Promise.resolve(LOTSEL):getLot(ll0)):Promise.resolve(null),studyP=kind==='gw'?null:lotP0.then(l=>runStudy(ll0,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp},l));if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull(true);
  const k0=1/Math.cos(ll0.lat*Math.PI/180),P0=L.CRS.EPSG3857.project(ll0),FB=L.latLngBounds(L.CRS.EPSG3857.unproject(L.point(P0.x-3000*k0,P0.y-2000*k0)),L.CRS.EPSG3857.unproject(L.point(P0.x+3000*k0,P0.y+2000*k0)));
  const need=IDX.sheets.filter(m=>L.latLngBounds(m.bounds).intersects(FB)).map(m=>m.name);let full=false;
  for(const t0=Date.now();Date.now()-t0<120000;){if(need.every(n=>BYNAME[n]?.tier==='full')){full=true;break}if(R.hidden)return;await new Promise(r=>setTimeout(r,400))}
  query(ll0,lab);const L_=last,{v,e,E,N,nb,shal,rq}=L_;if(!v)return;A.innerHTML=`<p class="small">Preparing the groundwater figure…</p>${kind!=='gw'?`<p class="small" id="rpProg">${_sp||'Querying SLIP mapping…'}</p>`:''}`;
- HOLDT=0;const fig=await siteFigure(L_.ll),figURL=fig.toDataURL('image/png'),lg=await logPNG(v,rq,e,shal);fig.width=fig.height=0;if(R.hidden)return;
+ const lot0=await lotP0;HOLDT=0;const fig=await siteFigure(L_.ll),figURL=fig.toDataURL('image/png'),lg=await logPNG(v,rq,e,shal);fig.width=fig.height=0;if(R.hidden)return;
  const date=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'}),site=L_.label||(lot0?.address)||`${L_.ll.lat.toFixed(5)}, ${L_.ll.lng.toFixed(5)}`,g=v.ground;
  const conf=(CONF[v.conf]?.[1]||''),b=+$('#base').value||0,s=+$('#sep').value||0,d=v.dmin-rq,vc=d>=e.medae?['#1f7a3a','Meets the required separation, outside the typical model error']:d>=0?['#a35f00','Marginal: meets the requirement within the typical model error; confirm on site']:['#b3261e','Does not meet the required separation; groundwater likely within it'];
  const rows=[];for(const x of nb.slice(0,6)){const{r,I}=x,kk=r[I.kind];rows.push([esc(r[I.ref])+(r[I.name]&&r[I.name]!==r[I.ref]?`<br><span class="small">${esc(r[I.name])}</span>`:''),esc(r[I.ag]||'BoM NGIS / DWER')+(kk==='sh'?' (shallow or perched)':''),Math.round(x.d),(r[I.min]===r[I.max]?r[I.min]:r[I.min]+' to '+r[I.max]),r[I.first]&&r[I.first]!=='1900'?(r[I.first]===r[I.last]?r[I.first]:r[I.first]+'–'+r[I.last]):'undated'])}
@@ -791,7 +791,7 @@ async function boot(){IDX=await gjson('data/index.json');loadLand();const S=IDX.
  setBase(['topo','sat','none'].includes(H.bm)?H.bm:'topo');
  for(const m of S)if(m.ov8){m.ov4=m.ov;m.ov=m.ov8}   // every device opens on the 8x-coarse copy (10 MB for the state, not 35 MB); desktops sharpen sheets in view to 4x, then full
  if(H.s||H.c)map.setView(H.s||H.c,H.z||(H.s?13:8),{animate:false});else map.fitBounds(L.latLngBounds(S.map(m=>m.bounds).flat()),{padding:[10,10]});legend();
-if(H.lot)LOTMODE=true;if(H.v&&H.v!=='wt'){if(H.o&&H.o.split('.').some(isSw))SWRA_INIT=true;setView(H.v,true);if(H.d)setDepth(true)}if(H.o)H.o.split('.').forEach(id=>setOv(id,true));HASH_OK=true;if(H.s){last={ll:H.s,label:H.n||null};if(H.n)$('#q').value=H.n}
+if(H.lot==='0')LOTMODE=false;if(H.v&&H.v!=='wt'){if(H.o&&H.o.split('.').some(isSw))SWRA_INIT=true;setView(H.v,true);if(H.d)setDepth(true)}if(H.o)H.o.split('.').forEach(id=>setOv(id,true));HASH_OK=true;if(H.s){last={ll:H.s,label:H.n||null};if(H.n)$('#q').value=H.n}
  const sl=L.layerGroup(),lb=L.layerGroup();for(const m of S){const [w,s_,e,n]=m.sheet;
   L.rectangle([[s_,w],[n,e]],{color:'#3c3c3a',weight:.7,opacity:.25,fill:false,dashArray:'3 4',interactive:false,pane:'loc'}).addTo(sl);
   L.marker([n-0.04,w+0.04],{icon:L.divIcon({className:'lbl',html:esc(m.name),iconSize:null,iconAnchor:[0,0]}),interactive:false}).addTo(lb)}
@@ -1306,7 +1306,8 @@ const wamexURL=a=>`https://wamex.dmp.wa.gov.au/WAMEX/ExternalTool/CreateReportAb
 const sheetURL=n=>`https://catalogue.data.wa.gov.au/dataset?q=${encodeURIComponent('1:250,000 Geological series map '+n)}`;
 const ext=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`;
 // whole-lot mode
-let LOTMODE=false,LOTSEL=null,LOTL=null;
+let LOTMODE=true,LOTSEL=null,LOTL=null;   // whole lot by default; the panel switch turns it off (lot=0 in the link)
+const lotHas=(lot,ll)=>inRings([ll.lng,ll.lat],lot.rings);
 async function getLot(ll){try{const d=await slipPost('Places_and_Addresses',4,{geometry:`${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'true',outSR:'4326',resultRecordCount:'1'});
   const f=d.features?.[0];if(!f?.geometry?.rings)return null;const a=lowA(f.attributes),rings=f.geometry.rings,Z='MGA'+mgaZ(ll.lng);
   const area=Math.abs(rings.reduce((t,ring)=>{const p=ring.map(q=>proj4('WGS84',Z,q));let A=0;for(let i=0,j=p.length-1;i<p.length;j=i++)A+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return t+A/2},0));
