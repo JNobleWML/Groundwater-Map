@@ -93,6 +93,14 @@ body:not(.v-desk) .only-desk,body:not(.v-swra) .only-swra{display:none}
 .vline{display:block;font-weight:500;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.35)}
 .v-ok{background:var(--ok)}.v-mid{background:var(--mid)}.v-bad{background:var(--bad)}
 .act{display:flex;gap:8px;margin:12px 0 4px}
+/* report launcher: one labelled block, three equal buttons in the same order everywhere; the one that suits the map type is filled */
+.gen{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--rule)}.gen>p{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mute)}
+.genb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.genb button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-height:76px;padding:10px 11px;text-align:left;border:1px solid var(--rule);border-radius:10px;background:var(--plane);color:var(--ink);cursor:pointer;font:inherit}
+.genb button b{font-size:14px;font-weight:600;line-height:1.2}.genb button span{font-size:12px;line-height:1.3;color:var(--mute)}
+.genb button.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}.genb button.pri span{color:inherit;opacity:.78}
+.genb button:disabled{opacity:.45;cursor:default}.genb button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.gen .share{display:flex;justify-content:center;gap:24px;margin-top:6px}.gen .share button{height:30px;border:0;background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .act button{flex:1 1 auto;white-space:nowrap;padding:0 12px;height:38px;border:1px solid var(--rule);border-radius:8px;background:var(--plane);font-weight:600;cursor:pointer}
 h2{font-size:15px;font-weight:700;margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--rule)}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
@@ -443,6 +451,11 @@ function writeHash(){if(!HASH_OK)return;const q=new URLSearchParams();
 function readHash(){const q=new URLSearchParams(location.hash.slice(1)),ll=s=>{const a=(s||'').split(',').map(Number);return a.length===2&&a.every(isFinite)?L.latLng(a[0],a[1]):null};
  return{s:ll(q.get('s')),c:ll(q.get('c')),z:+q.get('z')||null,m:q.get('m'),b:q.get('b'),sep:q.get('sep'),bm:q.get('bm'),n:q.get('n'),o:q.get('o'),v:q.get('v'),d:q.get('d'),lot:q.get('lot')}}
 map.on('moveend',()=>writeHash());
+const genHTML=(pri,copy)=>`<div class="gen"><p>Generate:</p><div class="genb">
+ <button id="rpOpen"${pri==='gw'?' class="pri"':''}><b>Groundwater report</b><span>Modelled depth and nearby bores</span></button>
+ <button id="rpDesk"${pri==='desk'?' class="pri"':''}><b>Desktop study</b><span>Geology, soils and planning</span></button>
+ <button id="rpSse"${pri==='sse'?' class="pri"':''}><b>SSE assessment</b><span>Onsite wastewater site checks</span></button></div>
+ <div class="share">${copy?'<button id="copy">Copy text</button>':''}<button id="link">Copy link</button></div></div>`;
 function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)marker.setLatLng(ll);else marker=L.circleMarker(ll,{radius:8,color:'#111',weight:3,fillColor:'#ffe600',fillOpacity:1}).addTo(map);
  const v=sample(ll),Z=mgaZ(ll.lng),[E,N]=proj4('WGS84','MGA'+Z,[ll.lng,ll.lat]);last={ll,label};
  openPanel();if(!v){$('#out').innerHTML=`<div class="empty"><b>${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}</b>${SHEETS.length<IDX.sheets.length?'This sheet is still loading. Try again in a moment.':'Outside the model: sea, or outside the mapped sheets.'}</div>`;$('#near').innerHTML='';return}
@@ -481,7 +494,7 @@ function query(ll,label){if(!IDX){last={ll,label};return}rescueReq();if(marker)m
   <dl class="kv"><dt>Watertable (highest)</dt><dd>${(g-v.dmin).toFixed(1)} m AHD</dd><dt>Confidence</dt><dd>${CONF[v.conf]?.[1]||''}</dd></dl>
   <details class="more"${MORE?' open':''}><summary>More detail</summary><dl class="kv"><dt>Ground (${v.src===1?'5 m LiDAR':'bias-corrected DEM-H'})</dt><dd>${g.toFixed(1)} m AHD</dd><dt>Aquifer domain</dt><dd>${esc(domName(v.dom,v.block))}</dd>
    <dt>Model error in this domain</dt><dd>±${e.medae.toFixed(1)} m typical, ${e.rmse.toFixed(1)} m RMSE</dd>${v.sd!=null?`<dt>Kriging SD</dt><dd>${v.sd.toFixed(1)} m</dd>`:''}</dl></details>
-  <div class="act"><button id="rpOpen" class="pri">Groundwater report</button><button id="rpDesk">Desktop study</button><button id="rpSse">SSE desktop</button><button id="copy" class="lnk">Copy text</button><button id="link" class="lnk">Copy link</button></div>`;
+  ${genHTML('gw',true)}`;
  $('#near').innerHTML=`${sec('Bores within 2 km',nb.length,'No bores with water levels within 2 km.',tab(['Bore','Dist.','Level (m BGL)','At site*'],bores,"*Level carried to this site along the model's shape: model at the site + (bore level − model at the bore), so the watertable follows the ground as the model does rather than staying flat. Shallow/perched records are local and are not carried over."))}
   ${sec('WML test holes within 1 km',wp.length,'None within 1 km.',tab(['WML hole','Dist.','Water','Model'],wps,'WML site-log test holes (job details withheld). Water logged in a hole within 250 m is flagged as local water (it may be perched or seasonal). Dry holes show no groundwater to the depth drilled at the time; holes drilled in summer or autumn may miss a winter watertable.'))}
   ${sec('Driller notes and logs within 1 km',nn.length,'None within 1 km.',tab(['Record','Dist.','Depth','At site*'],notes,"*Water struck, carried to this site the same way as bore levels. A strike in rock is often below the watertable (water rises); a dry hole means water is deeper than the depth shown."))}`;
@@ -1238,7 +1251,7 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?g
   <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':`<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>`}</div>
   ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD</div></dd></dl>`:''}
   <h2 style="margin-top:14px">Distances ${LOTMODE?'from the lot':'from the site'}</h2><div class="swl" id="dist"><p class="sub">Measuring…</p></div>
-  <div class="act"><button id="rpDesk" class="pri">Desktop study</button><button id="rpSse">SSE desktop</button><button id="rpOpen">Groundwater report</button><button id="link" class="lnk">Copy link</button></div>`;
+  ${genHTML(VIEW==='swra'?'sse':'desk',false)}`;
  $('#lotOn').onchange=e=>{LOTMODE=e.target.checked;if(!LOTMODE){LOTSEL=null;drawLot()}writeHash();viewPanel(ll,label)};$('#rpSse').onclick=()=>openReport('sse');
  $('#rpDesk').onclick=()=>openReport('desk');$('#rpOpen').onclick=()=>openReport('gw');if(!v){$('#rpOpen').disabled=$('#rpDesk').disabled=$('#rpSse').disabled=true}
  $('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
