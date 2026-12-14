@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Watertable trends · WA groundwater screening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="pages.css">
+</head><body>
+<header class="bar"><a class="brand" href="./">WA groundwater screening</a>
+<nav aria-label="Pages"><a href="./">Map</a><a href="method.html">Method and accuracy</a><a href="towns.html">Town constraints</a><a href="trends.html" aria-current="page">Watertable trends</a></nav></header>
+<main>
+<h1>The south-west watertable is falling; the north is rising</h1>
+<p class="lede">Long-record monitoring bores show the seasonal high watertable across most of south-west Western Australia sitting lower now than in 1975–1999, in step with the region's well-documented rainfall decline. Bores in the Kimberley moved the other way.</p>
+<div class="facts" id="facts"></div>
+
+<h2>What the bores show</h2>
+<p>Each bore's seasonal high (its shallowest reading each year) was averaged over 1975–1999 and over 2010–2025, and the two compared. Only bores with at least three years of record in both periods are used.</p>
+<svg id="chart" viewBox="0 0 760 330" role="img" aria-label="Median change in seasonal high watertable by year for five south-west regions" style="width:100%;height:auto;margin:8px 0"></svg>
+<p class="cap">Median change against each bore's own 1975–1999 level, three-year running mean. Down is deeper. Five south-west regions shown.</p>
+<div class="tw"><table id="reg"><tr><th>Region</th><th class="n">Bores</th><th class="n">Median change (m)</th><th class="n">Middle half (m)</th><th class="n">0.5 m or more deeper</th><th class="n">0.5 m or more shallower</th></tr></table></div>
+<p class="cap">Positive = deeper now. Regions with fewer than 10 bores are not listed.</p>
+<div id="map" class="map" role="img" aria-label="Map of monitoring bores coloured by change in watertable"></div>
+<p class="cap"><span style="white-space:nowrap"><span class="sw" style="background:#b2182b"></span>2 m or more deeper</span>  <span style="white-space:nowrap"><span class="sw" style="background:#ef8a62;margin-left:10px"></span>0.5–2 m deeper</span>  <span style="white-space:nowrap"><span class="sw" style="background:#f7f7f7;margin-left:10px"></span>within 0.5 m</span>  <span style="white-space:nowrap"><span class="sw" style="background:#67a9cf;margin-left:10px"></span>0.5–2 m shallower</span>  <span style="white-space:nowrap"><span class="sw" style="background:#2166ac;margin-left:10px"></span>2 m or more shallower</span> </p>
+
+<h2>Region by region</h2>
+<ul>
+<li><b>South-west forests (Blackwood, Scott):</b> the largest and most consistent fall, a median of 2.0 m, with 89% of bores deeper. The decline has not levelled off.</li>
+<li><b>Gnangara (Perth north):</b> a median fall of 1.5 m, deepest around 2015, and partly recovered since.</li>
+<li><b>Jandakot and Rockingham (Perth south):</b> a smaller fall, a median of 0.65 m.</li>
+<li><b>Busselton–Capel and Peel–Harvey–Bunbury coastal plains:</b> little change (0.5 m and 0.14 m). A likely reason is that shallow coastal watertables and drains leave little room to fall, but this has not been tested.</li>
+<li><b>Midwest coastal plain and Pilbara:</b> mixed, with slightly more bores rising than falling.</li>
+<li><b>Kimberley:</b> rising. Near Broome, a median of 0.9 m shallower; in the Ord irrigation area, 0.4 m shallower, where irrigation water may also play a part.</li>
+</ul>
+
+<h2>What the research says</h2>
+<h3>A drier south-west, and less recharge</h3>
+<p>The decline in south-west rainfall since the late 1960s and early 1970s is one of the best-documented climate shifts in Australia. DPIRD puts it at up to about 20% in the far south-west [1], and CSIRO at around 19% since the 1970s [2]. Smith and Power (2014) describe the prolonged rainfall decline since the early 1970s and the much larger fall in inflows to Perth's dams [3].</p>
+<p>Less rain means much less recharge. DWER's Recharge Estimation Collaboration project, with CSIRO and UWA, found a substantial decline in groundwater recharge over the past 50 years, driven by fewer winter storms [4]. CSIRO modelling projected further cuts to diffuse recharge across the Swan Coastal Plain under future climates with 5 to 15% less rainfall [5], and, under a dry 2030 climate with 15 to 18% less rainfall, recharge to the region's unconfined aquifers falling by 33 to 49% [6].</p>
+<h3>Gnangara</h3>
+<p>DWER reports that levels across the Gnangara Mound have generally declined for 40 years, through lower rainfall, continued groundwater use and pine plantations limiting recharge. It also reports that in some areas the decline has slowed and stabilised in recent years, after abstraction was cut and redistributed and rainfall was more consistent [7]. A 2022 trend study of 351 Gnangara bores over 1977–2017 found falls of up to 0.28 m a year, with rainfall having the strongest effect in central Gnangara [8]. The bores here match that picture: a 1.5 m median fall, levelling off around 2015 with a partial recovery since.</p>
+<h3>The forests</h3>
+<p>The south-west forests show the clearest climate signal because there is little pumping. George and others (2025) analysed 48 years of records (1975–2024) in the Southern Forest catchments and found watertables fell by about 5 to 7 m on average and now sit more than 5 m below the stream zone, while the Donnelly River's flow fell 66% since 1952 [9]. In the jarrah forest east of Dwellingup, Kinal and Stoneman (2012) showed that falling groundwater disconnected from the stream around 2001, which explains why streamflow fell far faster than rainfall [10]. The 2.0 m median fall in the forest bores here is smaller than those totals because it compares two period averages rather than the start and end of the record, but the direction and consistency agree.</p>
+<h3>A wetter north</h3>
+<p>DPIRD reports rainfall increases over most of the Kimberley and Pilbara and the interior [1]. Research from the University of Melbourne links the rise in north-west monsoon rainfall since the 1950s to the Madden–Julian Oscillation lingering longer over northern Australia, with some areas now receiving about 200 mm more a year [11]. The rising Broome bores are consistent with that. The Ord bores are harder to read because irrigation recharge is also involved.</p>
+
+<h2>What it means for site work</h2>
+<ul>
+<li>In the south-west, the <b>highest recorded</b> level often dates from the 1970s to 1990s and sits above today's watertable. It is still the conservative value for separation checks, since a run of wet years can bring levels back up.</li>
+<li>In the Kimberley, recent levels can be <b>higher</b> than older records, so the highest recorded level may not be conservative there. Recent monitoring matters more.</li>
+<li>The map's "since 2000" surface currently understates the change (a median shift of 0.1 m at these bores, against 0.65 m measured). It is being reworked.</li>
+</ul>
+
+<h2>Method and limits</h2>
+<ul>
+<li><b>Data:</b> Bureau of Meteorology National Groundwater Information System water levels for Western Australia: 1,682 bores.</li>
+<li>One reading type (datum) per bore, so changes in how a bore was measured do not show up as change.</li>
+<li>Bores near production fields show pumping as well as climate. Regions are drawn by location and aquifer domain, not by aquifer management area.</li>
+<li><b>The wheatbelt is missing:</b> DPIRD's salinity piezometers lack enough pre-2000 record in this dataset, so the clearing-driven rises there are not measured here.</li>
+<li>Rainfall was not compared bore by bore. The link to climate rests on the published studies below.</li>
+</ul>
+
+<h2>References</h2>
+<ol class="refs">
+<li>DPIRD, <a href="https://www.agric.wa.gov.au/climate-change/climate-trends-western-australia">Climate trends in Western Australia</a>.</li>
+<li>CSIRO, <a href="https://www.csiro.au/en/about/Corporate-governance/Ensuring-our-impact/Impact-case-studies/Environment-Energy-Resources/Water-MAR">Groundwater replenishment impact case study</a>.</li>
+<li>Smith, I. and Power, S. (2014). Past and future changes to inflows into Perth (Western Australia) dams. <i>Journal of Hydrology: Regional Studies</i> 2, 84–96. <a href="https://doi.org/10.1016/j.ejrh.2014.08.005">doi:10.1016/j.ejrh.2014.08.005</a></li>
+<li>DWER, <a href="https://www.wa.gov.au/service/natural-resources/water-resources/recharge-estimation-collaboration-project">Recharge Estimation Collaboration project</a>.</li>
+<li>Dawes, W., Ali, R., Varma, S., Emelyanova, I., Hodgson, G. and McFarlane, D. (2012). Modelling the effects of climate and land cover change on groundwater recharge in south-west Western Australia. <i>Hydrology and Earth System Sciences</i> 16, 2709–2722. <a href="https://hess.copernicus.org/articles/16/2709/2012/">hess-16-2709-2012</a></li>
+<li>Ali, R., McFarlane, D., Varma, S., Dawes, W., Emelyanova, I. and Hodgson, G. (2012). Potential climate change impacts on the water balance of regional unconfined aquifer systems in south-western Australia. <i>Hydrology and Earth System Sciences</i> 16, 4581–4601. <a href="https://hess.copernicus.org/articles/16/4581/2012/">hess-16-4581-2012</a></li>
+<li>DWER, <a href="https://www.wa.gov.au/service/natural-resources/water-resources/how-the-gnangara-groundwater-system-performing">How is the Gnangara groundwater system performing?</a></li>
+<li>Dynamic changes in groundwater level under climate changes in the Gnangara region, Western Australia (2022). <i>Water</i> 14(2), 162. <a href="https://www.mdpi.com/2073-4441/14/2/162">mdpi.com/2073-4441/14/2/162</a></li>
+<li>George, R.J., Bell, R.-A., McCaw, W.L. and Raper, G.P. (2025). A multidecadal analysis of groundwater level and streamflow decline in Southern Forest catchments, Western Australia. <i>Journal of the Royal Society of Western Australia</i> 108. <a href="https://doi.org/10.70880/001c.144793">doi:10.70880/001c.144793</a></li>
+<li>Kinal, J. and Stoneman, G.L. (2012). Disconnection of groundwater from surface water causes a fundamental change in hydrology in a forested catchment in south-western Australia. <i>Journal of Hydrology</i> 472, 14–24. <a href="https://doi.org/10.1016/j.jhydrol.2012.09.013">doi:10.1016/j.jhydrol.2012.09.013</a></li>
+<li>University of Melbourne, <a href="https://pursuit.unimelb.edu.au/articles/rainfall-is-on-the-rise-in-northwest-australia">Rainfall is on the rise in northwest Australia</a> (Pursuit, 2023).</li>
+</ol>
+<footer>WML Consultants · analysis 12 December 2026 · <a href="method.html">method and accuracy</a> · <a href="./">back to the map</a></footer>
+</main>
+<script src="leaflet.js"></script>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COL=d=>d>=2?'#b2182b':d>=.5?'#ef8a62':d>-.5?'#f7f7f7':d>-2?'#67a9cf':'#2166ac';
+const SER=[['South-west forests (Blackwood / Scott)','South-west forests','#8c2d04'],['Perth north (Gnangara)','Gnangara','#d7301f'],['Perth south (Jandakot / Rockingham)','Jandakot / Rockingham','#f08a4b'],['Busselton–Capel coastal plain','Busselton–Capel','#6a51a3'],['Peel–Harvey / Bunbury coastal plain','Peel–Harvey / Bunbury','#9e9ac8']];
+fetch('data/trends.json').then(r=>r.json()).then(J=>{
+ const sw=J.regions.find(r=>r.r.startsWith('South-west forests')),gn=J.regions.find(r=>r.r.startsWith('Perth north'));
+ document.getElementById('facts').innerHTML=`<div><b>${J.n.toLocaleString('en-AU')}</b><span>long-record bores</span></div><div><b>${J.median.toFixed(2)} m</b><span>median fall in the seasonal high</span></div><div><b>${sw.med.toFixed(1)} m</b><span>median fall, south-west forests</span></div><div><b>${gn.med.toFixed(1)} m</b><span>median fall, Gnangara</span></div>`;
+ document.getElementById('reg').insertAdjacentHTML('beforeend',J.regions.map(r=>`<tr><td>${esc(r.r)}</td><td class="n">${r.n}</td><td class="n">${r.med>0?'+':''}${r.med.toFixed(2)}</td><td class="n">${r.p25.toFixed(2)} to ${r.p75.toFixed(2)}</td><td class="n">${r.fall}%</td><td class="n">${r.rise}%</td></tr>`).join(''));
+ // chart
+ const W=760,H=330,ml=46,mr=150,mt=14,mb=34,x0=1975,x1=2025,y0=-0.8,y1=3,X=y=>ml+(y-x0)/(x1-x0)*(W-ml-mr),Y=v=>mt+(v-y0)/(y1-y0)*(H-mt-mb);
+ let s=`<rect x="${X(1975)}" y="${mt}" width="${X(1999.5)-X(1975)}" height="${H-mt-mb}" fill="currentColor" opacity=".05"/><text x="${X(1976)}" y="${mt+14}" font-size="12" fill="currentColor" opacity=".6">baseline 1975–1999</text>`;
+ for(let v=-0.5;v<=3;v+=0.5)s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity="${v===0?.5:.12}"/><text x="${ml-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${v>0?'+':''}${v.toFixed(1)}</text>`;
+ for(let y=1975;y<=2025;y+=10)s+=`<text x="${X(y)}" y="${H-mb+18}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${y}</text>`;
+ s+=`<text x="12" y="${mt+(H-mt-mb)/2}" font-size="11" fill="currentColor" opacity=".7" transform="rotate(-90 12 ${mt+(H-mt-mb)/2})" text-anchor="middle">change (m, down = deeper)</text>`;
+ const ends=[];
+ for(const[k,lab,c]of SER){const d=J.series[k];if(!d)continue;const sm=d.map((p,i)=>{const w=d.filter(q=>Math.abs(q[0]-p[0])<=1);return[p[0],w.reduce((a,q)=>a+q[1],0)/w.length]});
+  s+=`<polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" points="${sm.map(p=>X(p[0]).toFixed(1)+','+Y(Math.max(y0,Math.min(y1,p[1]))).toFixed(1)).join(' ')}"/>`;ends.push([Y(sm[sm.length-1][1]),lab,c])}
+ ends.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ends.length;i++)if(ends[i][0]-ends[i-1][0]<14)ends[i][0]=ends[i-1][0]+14;
+ for(const[y,lab,c]of ends)s+=`<text x="${W-mr+8}" y="${y+4}" font-size="12" font-weight="600" fill="${c}">${esc(lab)}</text>`;
+ document.getElementById('chart').innerHTML=s;
+ // map
+ const map=L.map('map',{zoomSnap:.5,scrollWheelZoom:false,preferCanvas:true}).setView([-32,116],6);
+ L.tileLayer('https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Base map © Geoscience Australia (CC BY 4.0)'}).addTo(map);
+ for(const[la,lo,d]of [...J.bores].sort((a,b)=>Math.abs(a[2])-Math.abs(b[2])))L.circleMarker([la,lo],{radius:4.5,color:'#333',weight:.5,fillColor:COL(d),fillOpacity:.95}).bindTooltip(`${d>0?'+':''}${d.toFixed(2)} m (${d>0?'deeper':'shallower'} now)`).addTo(map);
+ map.fitBounds([[-35.2,114.8],[-30.8,117]]);
+}).catch(()=>{document.getElementById('facts').textContent='Trend data could not be loaded.'});
+</script>
+</body></html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Town groundwater constraints · WA groundwater screening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="pages.css">
+</head><body>
+<header class="bar"><a class="brand" href="./">WA groundwater screening</a>
+<nav aria-label="Pages"><a href="./">Map</a><a href="method.html">Method and accuracy</a><a href="towns.html" aria-current="page">Town constraints</a><a href="trends.html">Watertable trends</a></nav></header>
+<main>
+<h1>Town groundwater constraints for onsite wastewater</h1>
+<p class="lede">How much of each regional town's street area has the highest recorded watertable too close to the surface for a septic land application area, on groundwater grounds alone.</p>
+<div class="facts" id="facts"></div>
+<div id="map" class="map" role="img" aria-label="Map of towns coloured by the share of street area failing the groundwater separation"></div>
+<p class="cap"><span style="white-space:nowrap"><span class="sw" style="background:#2f6f8f"></span>under 5%</span>  <span style="white-space:nowrap"><span class="sw" style="background:#7fb3c8;margin-left:10px"></span>5–25%</span>  <span style="white-space:nowrap"><span class="sw" style="background:#f2d27a;margin-left:10px"></span>25–50%</span>  <span style="white-space:nowrap"><span class="sw" style="background:#e8833a;margin-left:10px"></span>50–75%</span>  <span style="white-space:nowrap"><span class="sw" style="background:#b2182b;margin-left:10px"></span>over 75% of street area failing</span>  · dot size shows town area · tap a town for details</p>
+
+<h2>All towns</h2>
+<div class="ctl"><input id="q" type="search" placeholder="Find a town" aria-label="Find a town"><select id="cut" aria-label="Filter"><option value="0">All 210 towns</option><option value="25">25% or more failing</option><option value="50">50% or more failing</option><option value="lc">Low confidence only</option></select></div>
+<div class="tw"><table id="tb"><thead><tr>
+<th><button data-k="t">Town</button></th><th class="n"><button data-k="a">Street area (km²)</button></th><th class="n"><button data-k="f">Fails</button></th><th class="n"><button data-k="m">Marginal</button></th><th class="n"><button data-k="p">With missed shallow water</button></th><th><button data-k="s">Sand / gravel / clay</button></th><th class="n"><button data-k="w">In a PDWSA</button></th>
+</tr></thead><tbody></tbody></table></div>
+<p class="cap">Sorted by the share failing. Tap a heading to sort; tap a town to open it on the map. "Low conf." marks towns where most of the area falls in the model's low-confidence class.</p>
+
+<h2>How the screen works</h2>
+<ul>
+<li><b>Required depth:</b> the highest recorded watertable must sit below a 0.5 m base plus the separation for the soil: 2.0 m inside a public drinking water source area (PDWSA), otherwise 1.5 m in sand, 1.0 m in gravel and 0.6 m in clay.</li>
+<li><b>Soil:</b> from the DPIRD soil-landscape map unit where mapped, otherwise from Geoscience Australia 1:1M surface geology. Loams and duplex soils count as clay, except sandy duplexes. Anything unclassified counts as sand, the larger separation.</li>
+<li><b>Town area:</b> 250 m cells with at least 250 m of sealed local street (Landgate road network), joined to the town centre, inside an 8 km window. Perth metro is excluded. Towns with under 1 km² of street grid are left out.</li>
+<li><b>Fails</b> is a lower bound: it uses the regional watertable only. <b>Marginal</b> passes by less than the model's typical error for that aquifer domain, so a site check matters most there.</li>
+<li><b>With missed shallow water</b> adds an estimate for perched and seasonal water. At WML test holes where the model passed a site, water was still found within the required depth at 17% of clay, 23% of gravel and 28% of sand sites; each passing cell gets the rate for its soil.</li>
+</ul>
+<p class="note">Many of these towns are sewered. The screen shows where groundwater makes onsite systems hard (unsewered lots, rural-residential fringes, new subdivisions), not where septic systems are in use. Soil permeability, slope, lot size and flooding also decide a land application area, and are not included.</p>
+<footer>WML Consultants · screen run 13 December 2026 on model v17 · <a href="method.html">method and accuracy</a> · <a href="./">back to the map</a></footer>
+</main>
+<script src="leaflet.js"></script>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COL=f=>f>=75?'#b2182b':f>=50?'#e8833a':f>=25?'#f2d27a':f>=5?'#7fb3c8':'#2f6f8f';
+const link=t=>`./#s=${t.la.toFixed(5)},${t.lo.toFixed(5)}&z=14&n=${encodeURIComponent(t.t)}`;
+let T=[],sk='f',sd=-1;
+const map=L.map('map',{zoomSnap:.5,scrollWheelZoom:false}).setView([-30.5,118.5],5);
+L.tileLayer('https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Base map © Geoscience Australia (CC BY 4.0)'}).addTo(map);
+fetch('data/towns.json').then(r=>r.json()).then(J=>{T=J.towns;
+ const n50=T.filter(t=>t.f>=50).length,n25=T.filter(t=>t.f>=25).length,np=T.filter(t=>t.p>=50).length;
+ document.getElementById('facts').innerHTML=`<div><b>${T.length}</b><span>regional towns screened</span></div><div><b>${n50}</b><span>with half or more of their street area failing</span></div><div><b>${n25}</b><span>with a quarter or more failing</span></div><div><b>${np}</b><span>at half or more, allowing for missed shallow water</span></div>`;
+ const B=[];for(const t of [...T].sort((a,b)=>a.f-b.f)){const m=L.circleMarker([t.la,t.lo],{radius:Math.min(16,4+Math.sqrt(t.a)*2.4),color:'#222',weight:.7,fillColor:COL(t.f),fillOpacity:.92}).addTo(map);
+  m.bindPopup(`<b>${esc(t.t)}</b><br>${t.f}% fails · ${t.m}% marginal · ${t.p}% with missed shallow water<br>${t.a} km² of streets · sand ${t.s}% / gravel ${t.g}% / clay ${t.c}%${t.w?` · ${t.w}% in a PDWSA`:''}${t.lc?'<br><i>Low confidence: mostly in the low-confidence class</i>':''}<br><a href="${link(t)}">Open on the map</a>`);B.push([t.la,t.lo])}
+ map.fitBounds(B,{padding:[16,16]});draw()}).catch(()=>{document.getElementById('facts').textContent='Town data could not be loaded.'});
+function draw(){const q=document.getElementById('q').value.trim().toLowerCase(),c=document.getElementById('cut').value;
+ let R=T.filter(t=>(!q||t.t.toLowerCase().includes(q))&&(c==='0'||(c==='lc'?t.lc:t.f>=+c)));
+ R.sort((a,b)=>{const x=sk==='s'?a.s:a[sk],y=sk==='s'?b.s:b[sk];return(typeof x==='string'?x.localeCompare(y):x-y)*sd||a.t.localeCompare(b.t)});
+ document.querySelector('#tb tbody').innerHTML=R.map(t=>`<tr><td><span class="sw" style="background:${COL(t.f)}"></span><a href="${link(t)}">${esc(t.t)}</a>${t.lc?' <span class="sub">low conf.</span>':''}</td><td class="n">${t.a.toFixed(1)}</td><td class="n">${t.f}%</td><td class="n">${t.m}%</td><td class="n">${t.p}%</td><td>${t.s} / ${t.g} / ${t.c}</td><td class="n">${t.w?t.w+'%':'–'}</td></tr>`).join('')||'<tr><td colspan="7" class="sub">No town matches.</td></tr>';
+ document.querySelectorAll('#tb th').forEach(th=>{const k=th.querySelector('button')?.dataset.k;th.setAttribute('aria-sort',k===sk?(sd>0?'ascending':'descending'):'none')})}
+document.getElementById('q').addEventListener('input',draw);document.getElementById('cut').addEventListener('change',draw);
+document.querySelectorAll('#tb th button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;sd=k===sk?-sd:(k==='t'?1:-1);sk=k;draw()}));
+</script>
+</body></html>

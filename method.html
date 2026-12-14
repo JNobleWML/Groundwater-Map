@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Method and accuracy · WA groundwater screening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pages.css">
+</head><body>
+<header class="bar"><a class="brand" href="./">WA groundwater screening</a>
+<nav aria-label="Pages"><a href="./">Map</a><a href="method.html" aria-current="page">Method and accuracy</a><a href="towns.html">Town constraints</a><a href="trends.html">Watertable trends</a></nav></header>
+<main>
+<h1>Method and accuracy</h1>
+<p class="lede">The map is a regional screening model of depth to groundwater for all of Western Australia, built by WML Consultants from public bore records, ground elevation and WML's own site investigations. It shows where groundwater is likely to be shallow, not what any one lot will find.</p>
+<div class="facts" id="facts"><div><b id="fVer">v17</b><span>model version</span></div><div><b id="fSheets">168</b><span>1:250 000 map sheets</span></div><div><b>30 m</b><span>model grid (about 100 m on the web map)</span></div><div><b id="fBores">…</b><span>bores in the accuracy check</span></div></div>
+
+<h2>What the model gives</h2>
+<p>For every cell, three groundwater surfaces, each as depth below ground and as a level in metres AHD:</p>
+<ul>
+<li><b>Highest recorded:</b> built from the shallowest level ever recorded at each bore. This is the surface used for the septic (SSE) check and the reports.</li>
+<li><b>Since 2000:</b> the highest level, shifted towards the shallowest level recorded since 2000 where bores show a change.</li>
+<li><b>Lowest recorded:</b> built from the deepest level recorded at each bore.</li>
+</ul>
+<p>Each cell also carries a confidence class from its distance to the nearest bore record (under 2 km, 2 to 5 km, over 5 km), its aquifer domain, and the model's typical error for that domain.</p>
+
+<h2>Data</h2>
+<ul>
+<li><b>Bore levels:</b> Bureau of Meteorology National Groundwater Information System and DWER water information records (to April 2026), DPIRD and Water Corporation monitoring bores, and DPIRD and DWER shallow salinity piezometers in valley floors.</li>
+<li><b>Company drill holes:</b> water depths and strikes from WAMEX mineral exploration reports, screened for quality and used where the evidence is clear.</li>
+<li><b>Development reports:</b> monitoring bores from local and district water management strategies (LWMS and DWMS).</li>
+<li><b>WML site investigations:</b> WML test holes where groundwater or wet soil was logged. They are shown on the map without job, hole, client or date details.</li>
+<li><b>Ground level:</b> 5 m LiDAR where it exists, otherwise Geoscience Australia's DEM-H 1-second elevation model with a bias correction for each block.</li>
+<li><b>Aquifer domains:</b> DWER hydrogeological mapping, with coastal limestone and Eucla, Officer and Ord–Bonaparte domains added.</li>
+<li><b>Contours:</b> published watertable contours where they add something the bores don't, for example the Collie Basin (HG5, 1998) and the GSWA hydrogeological series isopotentials for the Leonora, Laverton and Sir Samuel sheets.</li>
+</ul>
+
+<h2>How it is built</h2>
+<ol>
+<li><b>Clean the records.</b> Each bore gets one shallowest and one deepest level. Records deeper than the bore, flowing artesian bores and deeper piezometers in a nest are set aside, so the surface describes the watertable rather than a confined aquifer.</li>
+<li><b>Fit the regional shape.</b> Within each aquifer domain the watertable level is fitted to smoothed ground level and local relief. In practice the watertable follows the ground: across bore pairs, depth changes by about half the ground difference.</li>
+<li><b>Krige the leftovers.</b> The difference between each bore and the fitted shape is spread between bores by kriging, so the surface honours nearby bores and relaxes to the regional shape away from them.</li>
+<li><b>Join the pieces.</b> The state is modelled in 19 overlapping blocks, blended over about 20 km where they meet, and cut into 168 map sheets.</li>
+<li><b>Check it.</b> Every bore is held out in turn (10-fold cross-validation) and predicted from the rest. The errors below come from that check, not from the fit.</li>
+</ol>
+
+<h2>Accuracy</h2>
+<p>Held-out error of the highest-recorded surface at bores, by aquifer domain. A typical error of ±1.5 m means half the held-out bores were within 1.5 m of the model.</p>
+<div class="tw"><table id="acc"><tr><th>Aquifer domain</th><th class="n">Bores</th><th class="n">Typical error (m)</th><th class="n">RMSE (m)</th></tr></table></div>
+<p class="cap">Typical error is the median absolute error, averaged over blocks weighted by bore count. RMSE combines all blocks. Domains with fewer than 30 bores are left out. Source: this site's model statistics (data/index.json).</p>
+<p>Errors are largest where the ground is steep or rocky, where bores are far apart, and in deep-watertable country (Eucla, Officer, Pilbara ranges). Across the state, about 2,000 bores more than 20 m off account for about half of the squared error.</p>
+
+<h2>Limits</h2>
+<ul>
+<li><b>Perched and seasonal water.</b> At WML test holes where the model passed a site, water was still found within the required separation depth at 17% of clay sites, 23% of gravel sites and 28% of sand sites. The model describes the regional watertable; it can't see perched water.</li>
+<li><b>The "since 2000" surface understates recent change.</b> At long-record bores it shifts levels by a median of 0.1 m, while the bores themselves show 0.65 m (see <a href="trends.html">Watertable trends</a>).</li>
+<li><b>Old records.</b> The highest recorded level can date from the 1970s or earlier. In much of the south-west the watertable is now deeper.</li>
+<li><b>Tidal and salt flats.</b> Land at or below about 0.3 m AHD is not modelled and shows hatched grey.</li>
+<li><b>Not a design value.</b> The map screens sites. Groundwater should be confirmed on site, preferably in late winter or spring, and against nearby monitoring bores.</li>
+</ul>
+
+<h2>Versions</h2>
+<div class="tw"><table><tr><th>Version</th><th>Date</th><th>Change</th></tr>
+<tr><td>v13</td><td>9 Dec 2026</td><td>All of Western Australia (eastern and northern blocks added)</td></tr>
+<tr><td>v14</td><td>10 Dec 2026</td><td>Collie Basin 1998 watertable contours used as a floor on the highest surface</td></tr>
+<tr><td>v15</td><td>10 Dec 2026</td><td>DPIRD shallow salinity piezometers kept in the surface in valley floors (south-west)</td></tr>
+<tr><td>v16</td><td>10 Dec 2026</td><td>The same in Goldfields–Esperance</td></tr>
+<tr><td>v17</td><td>10 Dec 2026</td><td>DWER shallow piezometers added (south-west, Midwest, Goldfields); WML test holes on the map</td></tr>
+<tr><td>v18 (map only)</td><td>11 Dec 2026</td><td>Gap filled north of Kalbarri; Shark Bay–Edel blended into Ajana along 114°E</td></tr>
+</table></div>
+
+<h2>Sources and licences</h2>
+<ul class="refs">
+<li>Bureau of Meteorology, <a href="https://www.bom.gov.au/water/groundwater/explorer/">Australian Groundwater Explorer</a> (NGIS).</li>
+<li>Department of Water and Environmental Regulation, <a href="https://wir.water.wa.gov.au/">Water Information Reporting</a>.</li>
+<li>Geological Survey of Western Australia, <a href="https://www.dmp.wa.gov.au/wamex">WAMEX</a> mineral exploration reports.</li>
+<li>Geoscience Australia, DEM-H 1 second digital elevation model, via <a href="https://elevation.fsdf.org.au/">ELVIS</a>.</li>
+<li>Landgate SLIP public map services (overlays on the map), CC BY 4.0 unless the layer says otherwise.</li>
+</ul>
+<footer>WML Consultants · regional screening only, not for design · <a href="./">back to the map</a></footer>
+</main>
+<script>
+fetch('data/index.json').then(r=>r.json()).then(I=>{
+ const D={};let N=0;
+ for(const b of Object.values(I.blocks||{}))for(const[k,c]of Object.entries(b.cv_by_domain||{})){if(!c||!c.n)continue;const d=D[k]??={n:0,ss:0,me:0};d.n+=c.n;d.ss+=c.n*c.rmse*c.rmse;d.me+=c.n*c.medae;N+=c.n}
+ const rows=Object.entries(D).filter(([,d])=>d.n>=30).sort((a,b)=>b[1].n-a[1].n);
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ document.getElementById('acc').insertAdjacentHTML('beforeend',rows.map(([k,d])=>`<tr><td>${esc(k)}</td><td class="n">${d.n.toLocaleString('en-AU')}</td><td class="n">±${(d.me/d.n).toFixed(1)}</td><td class="n">${Math.sqrt(d.ss/d.n).toFixed(1)}</td></tr>`).join(''));
+ document.getElementById('fBores').textContent=N.toLocaleString('en-AU');
+ if(I.model_version)document.getElementById('fVer').textContent=I.model_version;
+ if(I.sheets)document.getElementById('fSheets').textContent=I.sheets.length;
+}).catch(()=>{document.getElementById('acc').insertAdjacentHTML('afterend','<p class="sub">Accuracy figures could not be loaded.</p>')});
+</script>
+</body></html>
