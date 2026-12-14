@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="pages.css">
 </head><body>
 <header class="bar"><a class="brand" href="./">WA groundwater screening</a>
-<nav aria-label="Pages"><a href="./">Map</a><a href="method.html">Method and accuracy</a><a href="towns.html" aria-current="page">Town constraints</a><a href="trends.html">Watertable trends</a></nav></header>
+</header>
 <main>
 <h1>Town groundwater constraints for onsite wastewater</h1>
 <p class="lede">How much of each regional town's street area has the highest recorded watertable too close to the surface for a septic land application area, on groundwater grounds alone.</p>
@@ -54,4 +54,5 @@ function draw(){const q=document.getElementById('q').value.trim().toLowerCase(),
 document.getElementById('q').addEventListener('input',draw);document.getElementById('cut').addEventListener('change',draw);
 document.querySelectorAll('#tb th button').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;sd=k===sk?-sd:(k==='t'?1:-1);sk=k;draw()}));
 </script>
+<script src="menu.js"></script>
 </body></html>

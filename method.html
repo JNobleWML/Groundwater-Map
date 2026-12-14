@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="pages.css">
 </head><body>
 <header class="bar"><a class="brand" href="./">WA groundwater screening</a>
-<nav aria-label="Pages"><a href="./">Map</a><a href="method.html" aria-current="page">Method and accuracy</a><a href="towns.html">Town constraints</a><a href="trends.html">Watertable trends</a></nav></header>
+</header>
 <main>
 <h1>Method and accuracy</h1>
 <p class="lede">The map is a regional screening model of depth to groundwater for all of Western Australia, built by WML Consultants from public bore records, ground elevation and WML's own site investigations. It shows where groundwater is likely to be shallow, not what any one lot will find.</p>
@@ -88,4 +88,5 @@ fetch('data/index.json').then(r=>r.json()).then(I=>{
  if(I.sheets)document.getElementById('fSheets').textContent=I.sheets.length;
 }).catch(()=>{document.getElementById('acc').insertAdjacentHTML('afterend','<p class="sub">Accuracy figures could not be loaded.</p>')});
 </script>
+<script src="menu.js"></script>
 </body></html>

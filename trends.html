@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="pages.css">
 </head><body>
 <header class="bar"><a class="brand" href="./">WA groundwater screening</a>
-<nav aria-label="Pages"><a href="./">Map</a><a href="method.html">Method and accuracy</a><a href="towns.html">Town constraints</a><a href="trends.html" aria-current="page">Watertable trends</a></nav></header>
+</header>
 <main>
 <h1>The south-west watertable is falling; the north is rising</h1>
 <p class="lede">Long-record monitoring bores show the seasonal high watertable across most of south-west Western Australia sitting lower now than in 1975–1999, in step with the region's well-documented rainfall decline. Bores in the Kimberley moved the other way.</p>
@@ -102,4 +102,5 @@ fetch('data/trends.json').then(r=>r.json()).then(J=>{
  map.fitBounds([[-35.2,114.8],[-30.8,117]]);
 }).catch(()=>{document.getElementById('facts').textContent='Trend data could not be loaded.'});
 </script>
+<script src="menu.js"></script>
 </body></html>
