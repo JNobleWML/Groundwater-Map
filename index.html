@@ -119,7 +119,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 .act{flex-wrap:wrap}.act button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /* low coastal flats inside the coastline with no model value */
 .legflat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mute);margin-top:5px}.legflat i{width:16px;height:10px;border-radius:2px;background:repeating-linear-gradient(135deg,#d9d7d0 0 3px,#c2c0b8 3px 4px)}
-.shlab{background:none;border:0;box-shadow:none;padding:0;font:600 11px/1.1 "Hanken Grotesk",Arial,sans-serif;color:#2b2140;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap}.shlab:before{display:none}
+.shlab{background:none;border:0;box-shadow:none;padding:0;font:600 11px/1.1 "Hanken Grotesk",Arial,sans-serif;color:#2b2140;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap}.shlab:before{display:none}.shlab-s50{color:#4b2a91;font-style:italic}.shlab-s250{color:#1f5a2c;font-style:italic;font-size:12px}
 /* report view */
 .rp-bar{position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#141413;color:#fff;flex-wrap:wrap}
 .rp-bar b{font-size:14px;margin-right:auto}
@@ -919,7 +919,7 @@ const SlipLayer=L.TileLayer.extend({getTileUrl(c){const s=this.getTileSize(),nw=
 // Sheet indexes are drawn as outlines with sheet names (the SLIP export fills every sheet solid, hiding the map beneath)
 const SHEETIX={s250:'#2f6b3a',s50:'#5b3aa0'};
 function sheetIndexLayer(o){const id=o[0],g=L.geoJSON(null,{pane:'slip',interactive:false,style:{color:SHEETIX[id],weight:id==='s50'?1.6:1.2,opacity:.9,fill:false},
-  onEachFeature:(f,l)=>{const p=f.properties||{},t=[tc_(String(p.name||p.sheet_name||'').trim()),id==='s250'?(p.number_||''):''].filter(Boolean).join(' ');if(t)l.bindTooltip(esc(t),{permanent:true,direction:'center',className:'shlab',opacity:1,interactive:false})}});
+  onEachFeature:(f,l)=>{const p=f.properties||{},t=[tc_(String(p.name||p.sheet_name||'').trim()),id==='s250'?(p.number_||''):''].filter(Boolean).join(' ');if(t)l.bindTooltip(esc(t),{permanent:true,direction:'center',className:'shlab shlab-'+id,opacity:1,interactive:false})}});
  const lab=()=>{if(!g._map)return;const on=map.getZoom()>=o[6]+1;g.eachLayer(l=>{if(l.getTooltip())on?l.openTooltip():l.closeTooltip()})};
  g.on('add',()=>{if(!g._got){g._got=fetch(`${SLIPB}${o[3]}/MapServer/${o[4]}/query?where=1%3D1&outFields=name,number_&returnGeometry=true&outSR=4326&maxAllowableOffset=0.0005&geometryPrecision=5&f=geojson`).then(r=>r.json()).then(j=>{g.addData(j);g.eachLayer(l=>l.getElement?.()?.style.setProperty('color',SHEETIX[id]));lab()}).catch(()=>{g._got=null})}setTimeout(lab,0)});
  map.on('zoomend',lab);return g}
