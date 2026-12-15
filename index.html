@@ -206,7 +206,6 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
     <label><input type="checkbox" id="bNT" checked><span class="sw" style="background:#1f78b4;border-radius:1px;transform:rotate(45deg)"></span> Driller notes and logs</label>
     <label><input type="checkbox" id="bWP" checked><span class="sw" style="background:#ff3fa4"></span> WML test holes</label>
   </div></details>
-  <details class="sg" id="rptGrp"><summary>Public reports (links)<span class="n"></span></summary><div class="chk"><label><input type="checkbox" id="rptOn"> Geotechnical, ASS and SSE reports published online</label><p class="sub" style="margin:4px 0 0">Each point sits at the suburb or locality centre, not the site. Links open the report on the publisher's site.</p></div></details>
   <details class="sg" id="amfGrp"><summary>Abandoned mine features<span class="n"></span></summary><div class="chk" id="amfL"></div></details>
   <div class="chk" id="baseChk">
     <label><input type="checkbox" id="lLoc" checked> Localities</label>
@@ -450,7 +449,7 @@ new MutationObserver(()=>{$('#status2').textContent=$('#status').textContent}).o
 let HASH_OK=false,MORE=false;
 function writeHash(){if(!HASH_OK)return;const q=new URLSearchParams();
  if(last?.ll)q.set('s',last.ll.lat.toFixed(5)+','+last.ll.lng.toFixed(5));else{const c=map.getCenter();q.set('c',c.lat.toFixed(4)+','+c.lng.toFixed(4))}
- q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}if(!LOTMODE)q.set('lot','0');if(AMF.on?.size)q.set('a',[...AMF.on].join('.'));if(typeof PRX!=='undefined'&&PRX.on)q.set('r','1');
+ q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}if(!LOTMODE)q.set('lot','0');if(AMF.on?.size)q.set('a',[...AMF.on].join('.'));
  if(last?.label&&!/^-?\d/.test(last.label))q.set('n',last.label);history.replaceState(null,'','#'+q.toString())}
 function readHash(){const q=new URLSearchParams(location.hash.slice(1)),ll=s=>{const a=(s||'').split(',').map(Number);return a.length===2&&a.every(isFinite)?L.latLng(a[0],a[1]):null};
  return{s:ll(q.get('s')),c:ll(q.get('c')),z:+q.get('z')||null,m:q.get('m'),b:q.get('b'),sep:q.get('sep'),bm:q.get('bm'),n:q.get('n'),o:q.get('o'),v:q.get('v'),d:q.get('d'),lot:q.get('lot')}}
@@ -1499,14 +1498,6 @@ AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entri
  let _t;map.on('moveend',()=>{if(!AMF.on.size)return;clearTimeout(_t);_t=setTimeout(AMF.draw,150)});
  const a=new URLSearchParams(location.hash.slice(1)).get('a');if(a)for(const k of a.split('.'))if(AMF.G[k])AMF.set(k,true)};
 AMF.init();
-var PRX={K:{g:['Geotechnical','#1f6f8b'],a:['Acid sulfate soil','#b8860b'],s:['Site and soil evaluation','#2e7d32'],w:['Water','#3949ab'],c:['Contamination','#8e244d']},lg:L.layerGroup().addTo(map),on:false};
-PRX.draw=async()=>{PRX.lg.clearLayers();if(!PRX.on)return;const d=PRX.d||(PRX.d=await gjson('data/reports.json'));if(!PRX.on)return;const by={};
- for(const r of d.r){const k=r[0]+','+r[1];(by[k]||(by[k]=[])).push(r)}
- for(const g of Object.values(by)){const c=PRX.K[g[0][2]][1];const m=L.circleMarker([g[0][0],g[0][1]],{radius:5+Math.min(5,g.length),color:'#fff',weight:1,fillColor:c,fillOpacity:.9,bubblingMouseEvents:false});
-  m.bindPopup(`<div class="amfp"><b>${g.length} public report${g.length>1?'s':''} near ${esc(g[0][4]||'')}</b>${g.map(r=>`<div style="margin-top:6px">${dot(PRX.K[r[2]][1])} ${ext(r[7],esc(r[3]))}<div class="small">${esc(PRX.K[r[2]][0])}${r[5]&&r[5]!=='unknown'?' · '+esc(r[5]):''}${r[6]&&r[6]!=='unknown'?' · '+esc(r[6]):''}</div></div>`).join('')}<div class="small" style="margin-top:6px">Point is the locality centre. Reports belong to their authors; this map only links to them.</div></div>`,{maxWidth:340,maxHeight:340});PRX.lg.addLayer(m)}};
-PRX.set=on=>{PRX.on=on;$('#rptOn').checked=on;const n=$('#rptGrp .n');if(n)n.textContent=on?' · on':'';PRX.draw();writeHash()};
-$('#rptOn').addEventListener('change',e=>PRX.set(e.target.checked));
-if(new URLSearchParams(location.hash.slice(1)).get('r')==='1')PRX.set(true);
 
 slipPanel();
 boot().catch(e=>{$('#status').textContent='Load error: '+e.message});
