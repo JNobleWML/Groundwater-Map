@@ -1464,19 +1464,26 @@ AMF.keys=b=>{const m=AMF.meta,t=m.tile,o=[];for(let x=Math.floor((b.getWest()-11
 AMF.gk=r=>AMF.meta.groups[r[2]];
 AMF.rec=r=>{const m=AMF.meta,o={'Site code':'S'+String(r[3]).padStart(7,'0'),'WABMINES no':r[4]};m.fields.forEach((f,i)=>{const c=r[5+i];if(c)o[f]=m.dict[f][c]});return o};
 AMF.title=a=>a['Feature type']||a['Site sub type']&&a['Site sub type']!=='Unspecified'&&a['Site sub type']||a['Feature group']||'Mine feature';
+AMF.num=(r,f)=>{const m=AMF.meta,i=m.fields.indexOf(f),c=r[5+i];return c?parseFloat(m.dict[f][c]):NaN};
+// approximate footprint from recorded length x width; rotated to strike (else azimuth) where recorded, else a circle of the larger dimension
+AMF.foot=(r,col)=>{const L_=AMF.num(r,'Length (m)'),W_=AMF.num(r,'Width (m)');if(!(L_>0&&W_>0)||Math.max(L_,W_)<1.5)return null;const la=r[0]/1e5,lo=r[1]/1e5;
+ let o=AMF.num(r,'Strike (deg)');if(!isFinite(o))o=AMF.num(r,'Azimuth (deg)');const st={color:col,weight:1,fillColor:col,fillOpacity:.25,interactive:false};
+ if(!isFinite(o))return L.circle([la,lo],{...st,radius:Math.max(L_,W_)/2,dashArray:'3 3'});
+ const a=o*Math.PI/180,kx=1/(111320*Math.cos(la*Math.PI/180)),ky=1/111320,hl=Math.max(L_,W_)/2,hw=Math.min(L_,W_)/2,ux=Math.sin(a),uy=Math.cos(a),vx=Math.cos(a),vy=-Math.sin(a);
+ return L.polygon([[1,1],[1,-1],[-1,-1],[-1,1]].map(([p,q])=>[la+(p*hl*uy+q*hw*vy)*ky,lo+(p*hl*ux+q*hw*vx)*kx]),st)};
 AMF.pop=r=>{const a=AMF.rec(r),g=AMF.G[AMF.gk(r)],skip=new Set(['Site code','WABMINES no']);
  return `<div class="amfp"><b>${esc(AMF.title(a))}</b><div class="small">${dot(g[1])} ${esc(g[0])}</div><table>${Object.entries(a).filter(([k])=>!skip.has(k)).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}
- <tr><td>Location</td><td>${(r[0]/1e5).toFixed(5)}, ${(r[1]/1e5).toFixed(5)}</td></tr></table>
+ <tr><td>Location</td><td>${(r[0]/1e5).toFixed(5)}, ${(r[1]/1e5).toFixed(5)}</td></tr></table>${AMF.num(r,'Length (m)')>0&&AMF.num(r,'Width (m)')>0?`<div class="small">Footprint on the map is drawn from the recorded length and width${isFinite(AMF.num(r,'Strike (deg)'))||isFinite(AMF.num(r,'Azimuth (deg)'))?', turned to the recorded strike':' (orientation not recorded, shown as a dashed circle)'}; it is approximate, not surveyed.</div>`:''}
  <div class="small">${ext(`https://minedex.dmirs.wa.gov.au/Web/common/jump.jsp?jumpType=SITE&id=${a['Site code']}`,'MINEDEX record '+a['Site code'])} · DMPE Abandoned Mines Inventory, CC BY 4.0</div></div>`};
 AMF.draw=async()=>{const tok=++AMF.busy;if(!AMF.on.size){AMF.lg?.clearLayers();return}await AMF.load();if(tok!==AMF.busy)return;
  const z=map.getZoom(),b=map.getBounds().pad(.15),out=[],gi=AMF.meta.groups;
  if(z<11){const ov=AMF.ov||(AMF.ov=await gjson('data/amf/ov.json'));if(tok!==AMF.busy)return;const cell={};
   for(const[la,lo,g,n]of ov){const k=gi[g];if(!AMF.on.has(k)||!b.contains([la,lo]))continue;const c=cell[la+','+lo]||(cell[la+','+lo]={la,lo,n:0,best:null,bn:0});c.n+=n;if(n>c.bn){c.bn=n;c.best=k}}
   for(const c of Object.values(cell))out.push(L.circleMarker([c.la,c.lo],{radius:Math.min(14,2.5+Math.sqrt(c.n)*.6),color:'#fff',weight:.6,fillColor:AMF.G[c.best][1],fillOpacity:.8,bubblingMouseEvents:false}).bindTooltip(`${c.n.toLocaleString()} feature${c.n>1?'s':''} · zoom in for detail`));
- }else{const ks=AMF.keys(b);const T=await Promise.all(ks.map(AMF.tile));if(tok!==AMF.busy)return;const r_=z>=15?6:z>=13?4.5:3.2;
+ }else{const fps=[];AMF._fps=fps;const ks=AMF.keys(b);const T=await Promise.all(ks.map(AMF.tile));if(tok!==AMF.busy)return;const r_=z>=15?6:z>=13?4.5:3.2;
   for(const t of T)for(const r of t){const k=gi[r[2]];if(!AMF.on.has(k))continue;const la=r[0]/1e5,lo=r[1]/1e5;if(!b.contains([la,lo]))continue;
-   const m=L.circleMarker([la,lo],{radius:r_,color:'#fff',weight:.7,fillColor:AMF.G[k][1],fillOpacity:.9,bubblingMouseEvents:false});m.on('click',()=>m.bindPopup(AMF.pop(r),{maxWidth:320,maxHeight:340}).openPopup());out.push(m)}}
- if(tok!==AMF.busy)return;AMF.lg.clearLayers();for(const m of out)AMF.lg.addLayer(m)};
+   if(z>=14){const fp=AMF.foot(r,AMF.G[k][1]);if(fp)fps.push(fp)}const m=L.circleMarker([la,lo],{radius:r_,color:'#fff',weight:.7,fillColor:AMF.G[k][1],fillOpacity:.9,bubblingMouseEvents:false});m.on('click',()=>m.bindPopup(AMF.pop(r),{maxWidth:320,maxHeight:340}).openPopup());out.push(m)}}
+ if(tok!==AMF.busy)return;AMF.lg.clearLayers();if(z>=11)for(const f of AMF._fps||[])AMF.lg.addLayer(f);for(const m of out)AMF.lg.addLayer(m)};
 AMF.set=(k,on)=>{on?AMF.on.add(k):AMF.on.delete(k);const cb=document.querySelector(`#amfL input[data-amf="${k}"]`);if(cb)cb.checked=on;
  const n=$('#amfGrp .n');if(n)n.textContent=AMF.on.size?` · ${AMF.on.size}`:'';if(AMF.on.size)map.attributionControl.addAttribution(AMF.ATT);else map.attributionControl.removeAttribution(AMF.ATT);AMF.draw();writeHash()};
 AMF.ATT='Abandoned mines © State of WA (DMPE), CC BY 4.0';
@@ -1486,7 +1493,7 @@ AMF.near=async(ll,r=1000)=>{await AMF.load();const k=1/Math.cos(ll.lat*Math.PI/1
 AMF.summary=f=>{const v=f.filter(x=>AMF.VOID.has(x.g)),rh=f.filter(x=>x.g==='reh'),nv=v[0],nr=rh[0],ot=f.length-v.length-rh.length,pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;return{n:f.length,voids:v.length,nearest:nv,reh:rh.length,nearestReh:nr,other:ot,
  text:f.length?`Within 1 km of the site the DMPE Abandoned Mines Inventory records ${pl(v.length,'mine void')} (shafts, stopes, pits, costeans, shallow workings or collapsed workings)`+(nv?`, the nearest a ${AMF.title(nv.a).toLowerCase()} about ${Math.round(nv.d)} m away`:'')+`; ${pl(rh.length,'rehabilitated working')} (backfilled or capped)`+(nr?`, the nearest a ${AMF.title(nr.a).toLowerCase()} about ${Math.round(nr.d)} m away`:'')+`; and ${pl(ot,'other feature')} (dumps, tailings and infrastructure). Rehabilitated workings are not counted as voids, but backfill can settle and caps can fail, so they should be located before construction. The inventory was compiled from field surveys in 1999–2011, covers about 76% of high-priority historic mine sites and does not record every working, so unrecorded shafts and voids may be present.`
  :'No features in the DMPE Abandoned Mines Inventory are recorded within 1 km of the site. The inventory covers about 76% of high-priority historic mine sites (field surveys 1999–2011), so a nil result does not rule out unrecorded workings.'}};
-AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entries(AMF.G).map(([k,g])=>`<label><input type="checkbox" data-amf="${k}"><span class="sw" style="background:${g[1]};border-radius:50%"></span> ${esc(g[0])}</label>`).join('')+'<p class="sub" style="margin:4px 0 0">DMPE Abandoned Mines Inventory, 192,523 features recorded 1999–2011.</p>';
+AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entries(AMF.G).map(([k,g])=>`<label><input type="checkbox" data-amf="${k}"><span class="sw" style="background:${g[1]};border-radius:50%"></span> ${esc(g[0])}</label>`).join('')+'<p class="sub" style="margin:4px 0 0">DMPE Abandoned Mines Inventory, 192,523 features recorded 1999–2011. From closer zoom, recorded length × width is drawn as an approximate footprint.</p>';
  $('#amfL').addEventListener('change',e=>{const k=e.target.dataset.amf;if(k)AMF.set(k,e.target.checked)});
  let _t;map.on('moveend',()=>{if(!AMF.on.size)return;clearTimeout(_t);_t=setTimeout(AMF.draw,150)});
  const a=new URLSearchParams(location.hash.slice(1)).get('a');if(a)for(const k of a.split('.'))if(AMF.G[k])AMF.set(k,true)};
