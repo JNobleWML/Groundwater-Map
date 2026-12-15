@@ -180,6 +180,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 }
 @media(prefers-reduced-motion:reduce){#panel{transition:none}}
 .leaflet-control-attribution{font-size:10.5px;line-height:1.4;max-width:calc(100vw - 24px)}
+.amfp table{border-collapse:collapse;margin:6px 0;font-size:12px}.amfp td{padding:1px 6px 1px 0;vertical-align:top}.amfp td:first-child{color:#666;white-space:nowrap}.amfp .small{font-size:11px;line-height:1.35}
 </style></head><body class="v-wt">
 <div class="bar">
   <div class="brand"><b>WA groundwater screening</b><span id="status">Loading…</span></div>
@@ -205,6 +206,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
     <label><input type="checkbox" id="bNT" checked><span class="sw" style="background:#1f78b4;border-radius:1px;transform:rotate(45deg)"></span> Driller notes and logs</label>
     <label><input type="checkbox" id="bWP" checked><span class="sw" style="background:#ff3fa4"></span> WML test holes</label>
   </div></details>
+  <details class="sg" id="amfGrp"><summary>Abandoned mine features<span class="n"></span></summary><div class="chk" id="amfL"></div></details>
   <div class="chk" id="baseChk">
     <label><input type="checkbox" id="lLoc" checked> Localities</label>
     <label><input type="checkbox" id="lRd" checked> Roads</label>
@@ -447,7 +449,7 @@ new MutationObserver(()=>{$('#status2').textContent=$('#status').textContent}).o
 let HASH_OK=false,MORE=false;
 function writeHash(){if(!HASH_OK)return;const q=new URLSearchParams();
  if(last?.ll)q.set('s',last.ll.lat.toFixed(5)+','+last.ll.lng.toFixed(5));else{const c=map.getCenter();q.set('c',c.lat.toFixed(4)+','+c.lng.toFixed(4))}
- q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}if(!LOTMODE)q.set('lot','0');
+ q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}if(!LOTMODE)q.set('lot','0');if(AMF.on?.size)q.set('a',[...AMF.on].join('.'));
  if(last?.label&&!/^-?\d/.test(last.label))q.set('n',last.label);history.replaceState(null,'','#'+q.toString())}
 function readHash(){const q=new URLSearchParams(location.hash.slice(1)),ll=s=>{const a=(s||'').split(',').map(Number);return a.length===2&&a.every(isFinite)?L.latLng(a[0],a[1]):null};
  return{s:ll(q.get('s')),c:ll(q.get('c')),z:+q.get('z')||null,m:q.get('m'),b:q.get('b'),sep:q.get('sep'),bm:q.get('bm'),n:q.get('n'),o:q.get('o'),v:q.get('v'),d:q.get('d'),lot:q.get('lot')}}
@@ -655,7 +657,7 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
   S_.contamination.sites_nearby&&['csd','Environment','5',750,'Contaminated sites database',`${S_.contamination.sites_nearby} parcel(s) within 500 m`,.8,true,'DWER Contaminated Sites Database (DWER-059).']].filter(Boolean);
  FIGLOT=study.lot_used?lot0:null;const FIG={};let fi=0;await Promise.all(Array.from({length:4},async()=>{while(fi<FIGS.length){const f=FIGS[fi++];try{FIG[f[0]]={url:await slipFigure(L_.ll,f[1],f[2],f[3],f[4],f[5],f[6],f[7]),cap:f[8]}}catch(e){}}}));
  FIGLOT=null;if(R.hidden)return;
- let jt=W.__jt||'geotech',area=lot.area_m2&&lot.area_m2<=10000?lot.area_m2:lot.area_m2?2000:800;const I=interpretRules(study,jt);
+ const AMFR=await AMF.near(L_.ll,1000).then(f=>({...AMF.summary(f),list:f.slice(0,10)})).catch(()=>null);let jt=W.__jt||'geotech',area=lot.area_m2&&lot.area_m2<=10000?lot.area_m2:lot.area_m2?2000:800;const I=interpretRules(study,jt);
  // numbering
  let nF=0,nT=0,nS=0;const sec=t=>`<h2>${++nS}. ${t}</h2>`,sub=t=>`<h3>${t}</h3>`,figH=k=>{const f=FIG[k];return f?.url?`<figure><img src="${f.url}" alt="${esc(f.cap)}"><figcaption>Figure ${++nF}. ${esc(f.cap)}</figcaption></figure>`:''},
   tab=(h,rows,cap,nc=[])=>{const rw=(c,t)=>`<tr>${c.map((x,i)=>`<${t}${nc.includes(i)?' class="n"':''}>${x}</${t}>`).join('')}</tr>`;return`<table>${rw(h,'th')}${rows.map(r=>rw(r,'td')).join('')}</table><p class="cap">Table ${++nT}. ${cap}</p>`},P=t=>t?`<p>${esc(t)}</p>`:'',gap=x=>x?.data_gap?`<p class="small">${esc(x.data_gap)}</p>`:'';
@@ -702,6 +704,7 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  ${S_.aboriginal_heritage.sites.length?tab(['Place','Name','Status','Type'],S_.aboriginal_heritage.sites.map(x=>[esc(x.id),esc(x.name),esc(x.status),esc(x.type)]),'Places on the DPLH Aboriginal Cultural Heritage Register within 1 km.'):''}${figH('ach')}
  ${sec('Contamination')}${P(S_.contamination.details||'No contaminated sites information was returned.')}${gap(S_.contamination)}
  ${S_.contamination.sites.length?tab(['Site','Classification','Lot'],S_.contamination.sites.map(x=>[esc(x.name),esc(x.classification),esc(x.lot)]),'DWER Contaminated Sites Database parcels within 500 m.'):''}${figH('csd')}
+ ${AMFR?`${sec('Abandoned mine features')}${P(AMFR.text)}${AMFR.list.length?tab(['Feature','Group','Distance (m)','Depth','Condition','MINEDEX'],AMFR.list.map(x=>[esc(AMF.title(x.a)),esc(AMF.G[x.g][0]),Math.round(x.d),esc(x.a['Depth']||'–'),esc(x.a['Condition']||'–'),ext(`https://minedex.dmirs.wa.gov.au/Web/common/jump.jsp?jumpType=SITE&id=${x.a['Site code']}`,x.a['Site code'])]),`Nearest ${AMFR.list.length} features in the DMPE Abandoned Mines Inventory within 1 km (of ${AMFR.n}). Based on Department of Mines, Petroleum and Exploration material, CC BY 4.0.`,[2]):''}`:''}
  ${S_.drillholes.holes_nearby?`${sec('Exploration drillholes')}${P(S_.drillholes.details)}${tab(['Hole','Type','Distance (m)','Depth (m)','WAMEX report'],S_.drillholes.holes.map(x=>[esc(x.id),esc(x.type),x.distance_m??'–',x.depth_m??'–',x.anumber?ext(wamexURL(x.anumber),'A'+String(x.anumber).replace(/^A/i,'')):'–']),'Nearest open-file mineral exploration drillholes (DMIRS-046), with their WAMEX reports.',[2,3])}`:''}
  ${sec('Preliminary ground considerations')}<div id="rpRisks">${risksHTML()}</div>
  ${I.expected_profile.length?`<p>Mapped descriptions, in order from the surface (depths are not predicted):</p>${tab(['Source','Mapped description'],I.expected_profile.map(x=>[esc(x[0]),esc(x[1])]),'Mapped soil and geology descriptions at the site.')}`:''}
@@ -1432,7 +1435,7 @@ async function downloadWord(W,title,site){const bt=W.document.getElementById('rp
 // Desktop study panel: the main desktop-study findings for the lot or point, from a subset of the report's lookups
 const KF_LAYERS=['Geology 1:500K Cenozoic','Geology 1:100K Bedrock','WA Soil Groups','Soil Landscape (Best Available)',...ASSR.map(a=>'ASS Risk '+a[1]),'Perth Depth to Groundwater Contours','Groundwater Salinity',
  'Local Planning Scheme Zones','Bushfire Prone Areas','Floodplain Area','Floodplain 1 in 100 AEP','Floodplain Development Control','Public Drinking Water Source Area','Aboriginal Heritage Register','Contaminated Sites'];
-async function keyFindings(ll,lot){const raw={};await Promise.all(QL.filter(q=>KF_LAYERS.includes(q[0])).map(async q=>{raw[q[0]]=await slipQuery(q,ll,lot)}));
+async function keyFindings(ll,lot){const raw={};let KF_AMF=null;await Promise.all([AMF.near(ll,1000).then(f=>{KF_AMF=AMF.summary(f)}).catch(()=>{}),...QL.filter(q=>KF_LAYERS.includes(q[0])).map(async q=>{raw[q[0]]=await slipQuery(q,ll,lot)})]);
  const S=buildStudy(raw,ll).sections,no=t=>`<i>Not within a mapped ${t}</i>`,bad=k=>KF_LAYERS.filter(n=>(SECTION_LAYERS[k]||[]).includes(n)).some(n=>raw[n]&&!raw[n].success),row=(t,v,k)=>`<div><span>${t}</span>${k&&bad(k)?'<i>Could not check</i>':v}</div>`,B=x=>`<b>${esc(x)}</b>`;
  const g=S.geology,so=S.soils,a=S.acid_sulfate_soils,gw=S.groundwater,z=S.zoning,h=S.aboriginal_heritage,c=S.contamination,w=S.water_resources,f=S.flooding;
  return row('Surface geology',g.surficial?B(g.surficial.unit_name)+(g.surficial.code?` <i>· ${esc(g.surficial.code)}</i>`:''):g.bedrock?`${B(g.bedrock.unit_name)} <i>· bedrock, no Cenozoic cover mapped</i>`:no('surface geology unit'),'geology')
@@ -1446,9 +1449,48 @@ async function keyFindings(ll,lot){const raw={};await Promise.all(QL.filter(q=>K
   +row('Flooding',f.in_floodplain?B('In DWER mapped floodplain')+` <i>· ${esc(f.zone.split(';')[0])}</i>`:no('DWER floodplain area'),'flooding')
   +row('Drinking water source area',w.in_pdwsa?B(tc_(w.pdwsa_name||'Yes'))+(w.pdwsa_priority?` <i>· ${esc(w.pdwsa_priority)}</i>`:''):no('public drinking water source area'),'water_resources')
   +row('Aboriginal heritage, within 1 km',h.sites_nearby?B(`${h.sites_nearby} registered place${h.sites_nearby>1?'s':''}`):'<i>None registered</i>','aboriginal_heritage')
-  +row('Contaminated sites, within 500 m',c.sites_nearby?B(`${c.sites_nearby} parcel${c.sites_nearby>1?'s':''}`)+` <i>· ${esc([...new Set(c.sites.map(x=>x.classification).filter(Boolean))].join('; '))}</i>`:'<i>None on the public database</i>','contamination')}
+  +row('Contaminated sites, within 500 m',c.sites_nearby?B(`${c.sites_nearby} parcel${c.sites_nearby>1?'s':''}`)+` <i>· ${esc([...new Set(c.sites.map(x=>x.classification).filter(Boolean))].join('; '))}</i>`:'<i>None on the public database</i>','contamination')+(KF_AMF?row('Abandoned mine features, within 1 km',KF_AMF.n?B(`${KF_AMF.voids} void${KF_AMF.voids===1?'':'s'}`)+(KF_AMF.nearest?` <i>· nearest ${esc(AMF.title(KF_AMF.nearest.a).toLowerCase())} ${Math.round(KF_AMF.nearest.d)} m</i>`:'')+(KF_AMF.other?` <i>· ${KF_AMF.other} other feature${KF_AMF.other===1?'':'s'}</i>`:''):'<i>None in the DMPE inventory</i>'):'')}
 
 {const q0=query;query=function(ll,label){q0(ll,label);if(VIEW!=='wt'&&IDX)viewPanel(ll,label)}}
+
+// ---- Abandoned mine features: DMPE Abandoned Mines Inventory (CC BY 4.0), packed by tools/amf_pack.py ----
+var AMF={meta:null,tiles:{},on:new Set(),lg:null,busy:0,
+ G:{ug:['Shafts, stopes and adits','#b3261e',1],col:['Collapsed shafts and subsidence','#e66101',1],oc:['Pits and costeans','#c99a06',1],sw:['Shallow workings','#8c6d31',1],
+    dump:['Dumps and tailings','#6a51a3',0],inf:['Infrastructure and equipment','#525252',0],reh:['Rehabilitated (backfilled or capped)','#1a9850',0]}};
+AMF.VOID=new Set(['ug','col','oc','sw']);
+AMF.load=async()=>AMF.meta||(AMF.meta=await gjson('data/amf/index.json'));
+AMF.tile=async k=>AMF.tiles[k]||(AMF.tiles[k]=gjson(`data/amf/t/${k}.json`).catch(()=>[]));
+AMF.keys=b=>{const m=AMF.meta,t=m.tile,o=[];for(let x=Math.floor((b.getWest()-112)/t);x<=Math.floor((b.getEast()-112)/t);x++)for(let y=Math.floor((b.getSouth()+36)/t);y<=Math.floor((b.getNorth()+36)/t);y++)if(m.tiles[`${x}_${y}`])o.push(`${x}_${y}`);return o};
+AMF.gk=r=>AMF.meta.groups[r[2]];
+AMF.rec=r=>{const m=AMF.meta,o={'Site code':'S'+String(r[3]).padStart(7,'0'),'WABMINES no':r[4]};m.fields.forEach((f,i)=>{const c=r[5+i];if(c)o[f]=m.dict[f][c]});return o};
+AMF.title=a=>a['Feature type']||a['Site sub type']&&a['Site sub type']!=='Unspecified'&&a['Site sub type']||a['Feature group']||'Mine feature';
+AMF.pop=r=>{const a=AMF.rec(r),g=AMF.G[AMF.gk(r)],skip=new Set(['Site code','WABMINES no']);
+ return `<div class="amfp"><b>${esc(AMF.title(a))}</b><div class="small">${dot(g[1])} ${esc(g[0])}</div><table>${Object.entries(a).filter(([k])=>!skip.has(k)).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}
+ <tr><td>Location</td><td>${(r[0]/1e5).toFixed(5)}, ${(r[1]/1e5).toFixed(5)}</td></tr></table>
+ <div class="small">${ext(`https://minedex.dmirs.wa.gov.au/Web/common/jump.jsp?jumpType=SITE&id=${a['Site code']}`,'MINEDEX record '+a['Site code'])} · DMPE Abandoned Mines Inventory, CC BY 4.0</div></div>`};
+AMF.draw=async()=>{const tok=++AMF.busy;if(!AMF.on.size){AMF.lg?.clearLayers();return}await AMF.load();if(tok!==AMF.busy)return;
+ const z=map.getZoom(),b=map.getBounds().pad(.15),out=[],gi=AMF.meta.groups;
+ if(z<11){const ov=AMF.ov||(AMF.ov=await gjson('data/amf/ov.json'));if(tok!==AMF.busy)return;const cell={};
+  for(const[la,lo,g,n]of ov){const k=gi[g];if(!AMF.on.has(k)||!b.contains([la,lo]))continue;const c=cell[la+','+lo]||(cell[la+','+lo]={la,lo,n:0,best:null,bn:0});c.n+=n;if(n>c.bn){c.bn=n;c.best=k}}
+  for(const c of Object.values(cell))out.push(L.circleMarker([c.la,c.lo],{radius:Math.min(14,2.5+Math.sqrt(c.n)*.6),color:'#fff',weight:.6,fillColor:AMF.G[c.best][1],fillOpacity:.8,bubblingMouseEvents:false}).bindTooltip(`${c.n.toLocaleString()} feature${c.n>1?'s':''} · zoom in for detail`));
+ }else{const ks=AMF.keys(b);const T=await Promise.all(ks.map(AMF.tile));if(tok!==AMF.busy)return;const r_=z>=15?6:z>=13?4.5:3.2;
+  for(const t of T)for(const r of t){const k=gi[r[2]];if(!AMF.on.has(k))continue;const la=r[0]/1e5,lo=r[1]/1e5;if(!b.contains([la,lo]))continue;
+   const m=L.circleMarker([la,lo],{radius:r_,color:'#fff',weight:.7,fillColor:AMF.G[k][1],fillOpacity:.9,bubblingMouseEvents:false});m.on('click',()=>m.bindPopup(AMF.pop(r),{maxWidth:320,maxHeight:340}).openPopup());out.push(m)}}
+ if(tok!==AMF.busy)return;AMF.lg.clearLayers();for(const m of out)AMF.lg.addLayer(m)};
+AMF.set=(k,on)=>{on?AMF.on.add(k):AMF.on.delete(k);const cb=document.querySelector(`#amfL input[data-amf="${k}"]`);if(cb)cb.checked=on;
+ const n=$('#amfGrp .n');if(n)n.textContent=AMF.on.size?` · ${AMF.on.size}`:'';if(AMF.on.size)map.attributionControl.addAttribution(AMF.ATT);else map.attributionControl.removeAttribution(AMF.ATT);AMF.draw();writeHash()};
+AMF.ATT='Abandoned mines © State of WA (DMPE), CC BY 4.0';
+// features within r metres of a point, nearest first
+AMF.near=async(ll,r=1000)=>{await AMF.load();const k=1/Math.cos(ll.lat*Math.PI/180),dl=r/111320,b=L.latLngBounds([ll.lat-dl,ll.lng-dl*k],[ll.lat+dl,ll.lng+dl*k]);
+ const T=await Promise.all(AMF.keys(b).map(AMF.tile)),o=[];for(const t of T)for(const r_ of t){const d=map.distance(ll,[r_[0]/1e5,r_[1]/1e5]);if(d<=r)o.push({d,g:AMF.gk(r_),a:AMF.rec(r_),r:r_})}return o.sort((x,y)=>x.d-y.d)};
+AMF.summary=f=>{const v=f.filter(x=>AMF.VOID.has(x.g)),nv=v[0];return{n:f.length,voids:v.length,nearest:nv,other:f.length-v.length,
+ text:f.length?`${v.length} mapped mine void${v.length===1?'':'s'} (shafts, stopes, pits, costeans, shallow workings or collapsed workings) and ${f.length-v.length} other abandoned mine feature${f.length-v.length===1?'':'s'} are recorded within 1 km of the site in the DMPE Abandoned Mines Inventory`+(nv?`; the nearest void is a ${AMF.title(nv.a).toLowerCase()} about ${Math.round(nv.d)} m away`:'')+'. The inventory was compiled from field surveys in 1999–2011, covers about 76% of high-priority historic mine sites and does not record every working, so unrecorded shafts and voids may be present.'
+ :'No features in the DMPE Abandoned Mines Inventory are recorded within 1 km of the site. The inventory covers about 76% of high-priority historic mine sites (field surveys 1999–2011), so a nil result does not rule out unrecorded workings.'}};
+AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entries(AMF.G).map(([k,g])=>`<label><input type="checkbox" data-amf="${k}"><span class="sw" style="background:${g[1]};border-radius:50%"></span> ${esc(g[0])}</label>`).join('')+'<p class="sub" style="margin:4px 0 0">DMPE Abandoned Mines Inventory, 192,523 features recorded 1999–2011.</p>';
+ $('#amfL').addEventListener('change',e=>{const k=e.target.dataset.amf;if(k)AMF.set(k,e.target.checked)});
+ let _t;map.on('moveend',()=>{if(!AMF.on.size)return;clearTimeout(_t);_t=setTimeout(AMF.draw,150)});
+ const a=new URLSearchParams(location.hash.slice(1)).get('a');if(a)for(const k of a.split('.'))if(AMF.G[k])AMF.set(k,true)};
+AMF.init();
 
 slipPanel();
 boot().catch(e=>{$('#status').textContent='Load error: '+e.message});
