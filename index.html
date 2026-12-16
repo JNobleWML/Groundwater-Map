@@ -1263,7 +1263,7 @@ function gwCount(){const n=['#lDepth',...BORECB].filter(q=>$(q).checked).length;
 $('#view').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 // what is mapped at the clicked point: every overlay on in this view (all SPP 2.9 layers in the SWRA view)
 const _lm={},layerMeta=(svc,id)=>_lm[svc+'/'+id]??=fetch(`${SLIPB}${svc}/MapServer/${id}?f=json`).then(r=>r.json()).catch(()=>({}));
-const KEYF={g250:['sheet_name','number_','edition'],gcz:['unitname','code','descriptn'],gbr:['unitname','code','descriptn'],s250:['sheet_name','number_'],s50:['sheet_name','sheet_numb'],dh:['holeid','holetype','maxdepth','operator'],
+const KEYF={ten:['fmt_tenid','type','tenstatus','holder1','holder2'],tdead:['fmt_tenid','type','tenstatus','holder1'],reg:['regcode','narrative'],mdx:['site_title','site_type_','site_stage','site_commo'],wmx:['anumber','report_year','operator','title'],brm50:['description','brm'],brm200:['description','brm'],brm100:['description','rsbrm'],gbs:['suitbty'],iron:['risk'],fhx:['hyd_name','ext_type','location','start_date'],catm:['catch_name','basin_name','management'],gwr:['aquifer','area_name','subarea','allocationplan'],lin:['feature','name'],lqp:['decode'],lqm:['decode'],lqsw:['decode'],lqrd:['decode'],lqc:['decode'],lqss:['decode'],lqsa:['decode'],lqua:['decode'],lqar:['decode'],lqal:['decode'],im_hap:['name','year_of_photography','scale','film_type','number_of_frames','date_start'],g250:['sheet_name','number_','edition'],gcz:['unitname','code','descriptn'],gbr:['unitname','code','descriptn'],s250:['sheet_name','number_'],s50:['sheet_name','sheet_numb'],dh:['holeid','holetype','maxdepth','operator'],
  wasg:['wasg_decode','muwasgs_p1','mu_symbol'],sl:['mu_name','mu_symbol','mu_sum_des'],sys:['mu_name','mu_sum_des'],szn:['mu_name'],ssite:['unique_id','map_unit'],ass:['risk_category','risk_class'],dtgw:['contour'],
  wis:['site_ref','site_name','site_type','tot_construct_depth_mbgl'],sal:['tds_mg_l_'],riwi:['name','status'],pdw:['name','priority'],whpz:['name','priority'],fl:['ext_type','hyd_name','hydronym','location'],flp:['fldlvl_100','location'],
  lps:['zone','scheme_nam','scheme_no'],spp:['feature_type','layer'],bpa:['designation','planningarea'],ach:['name','ach_identifier','place_type','place_status'],achp:['name'],csd:['classification','css_site_id','plan_lot_number'],cad:['road_number_1','road_name','road_type','locality','land_id'],
@@ -1278,7 +1278,7 @@ const tc_=x=>/[a-z]/.test(x)||/\d/.test(x)||x.length<4?x:x.toLowerCase().replace
 const SKIPF=/^(objectid|id|gid|shape|st_area|st_perimeter|globalid|ufi|.*_date|crt_|dev_by|cap_|data_srce|srce_id)/;
 let _idTok=0;
 async function identifyAt(ll,ids,lot){const z=map.getZoom(),tol=Math.max(5,Math.round(10*40075016*Math.cos(ll.lat*Math.PI/180)/(256*2**z)));
- const jobs=[];for(const id of ids){const o=ALL.find(x=>x[0]===id);if(!o)continue;if(id==='g250')jobs.push([o,'Industry_and_Mining',40]);else if(id==='cad')jobs.push([o,'Places_and_Addresses',4]);else for(const l of o[4].split(','))jobs.push([o,o[3],+l])}
+ const jobs=[];for(const id of ids){const o=typeof id==='object'?id:ALL.find(x=>x[0]===id);if(!o)continue;if(id==='g250')jobs.push([o,'Industry_and_Mining',40]);else if(id==='cad')jobs.push([o,'Places_and_Addresses',4]);else for(const l of o[4].split(','))jobs.push([o,o[3],+l])}
  return Promise.all(jobs.map(async([o,svc,lid])=>{const m=await layerMeta(svc,lid),thin=/Point|Polyline/.test(m.geometryType||'');
   const q={...geomParams(ll,lot),spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'false',resultRecordCount:'5'};
   if(thin&&!lot){q.distance=tol;q.units='esriSRUnit_Meter'}
@@ -1292,10 +1292,10 @@ function featHTML(id,m,a){const F={};for(const f of m.fields||[])F[f.name.toLowe
  const nrm=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),hd=nrm((ALL.find(o=>o[0]===id)||[])[2]||'');
  const vs=keys.map(k=>[k,val(k)]).filter(x=>x[1]&&!(isSw(id)&&(hd.startsWith(nrm(x[1]))||nrm(x[1]).startsWith(hd))));if(!vs.length)return'<div class="f">Mapped at this point</div>';
  const al=k=>{if(LBL[k])return LBL[k];const t=F[k]?.alias||k;const u=(t===k||t===t.toUpperCase()?k.replace(/_/g,' '):t).toLowerCase();return u[0].toUpperCase()+u.slice(1)};
- const lk=id==='wis'&&a.site_ref?`<br>${ext(wirURL(a.site_ref),'DWER site report')}`:id==='dh'&&a.anumber?`<br>${ext(wamexURL(a.anumber),'WAMEX report A'+String(a.anumber).replace(/^A/i,''))}`:(id==='s250'||id==='g250')&&a.sheet_name?`<br>${ext(sheetURL(tc_(a.sheet_name)),'Find this map sheet (data.wa.gov.au)')}`:'';
+ const lk=id==='im_hap'&&a.flight_diagram?`<br>${ext(String(a.flight_diagram),'Flight diagram')}`:id==='wis'&&a.site_ref?`<br>${ext(wirURL(a.site_ref),'DWER site report')}`:id==='dh'&&a.anumber?`<br>${ext(wamexURL(a.anumber),'WAMEX report A'+String(a.anumber).replace(/^A/i,''))}`:(id==='s250'||id==='g250')&&a.sheet_name?`<br>${ext(sheetURL(tc_(a.sheet_name)),'Find this map sheet (data.wa.gov.au)')}`:'';
  return`<div class="f"><b>${esc(vs[0][1])}</b>${vs.slice(1).map(([k,x])=>`<br><span>${esc(al(k))}:</span> ${esc(x.length>220?x.slice(0,220)+'…':x)}`).join('')}${lk}</div>`}
 async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?getLot(ll):null,v=last?.v,Z=mgaZ(ll.lng),[E,N]=proj4('WGS84','MGA'+Z,[ll.lng,ll.lat]),e=v?err(v.dom,v.block):null;
- const ids=VIEW==='swra'?SWL.map(o=>o[0]):[...OVON].filter(id=>!isSw(id));
+ const ids=VIEW==='swra'?SWL.map(o=>o[0]):[...OVON].filter(id=>!isSw(id)).concat(imgIdTargets());
  $('#out').innerHTML=`<p class="place"><b>${esc(label||`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`)}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA${Z} ${E.toFixed(0)} E ${N.toFixed(0)} N</p>
   <label class="lotsw"><input type="checkbox" id="lotOn"${LOTMODE?' checked':''}> Use the whole lot</label><p class="sub" id="lotInfo"${LOTMODE?'':' hidden'}>Finding the lot…</p>
   <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':`<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>`}</div>
@@ -1310,7 +1310,7 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?g
  else runDistances(ll,lot).then(D=>{if(tok!==_idTok||!$('#dist'))return;$('#dist').innerHTML=distRows(D,!!lot).map(([l,d,i])=>`<div><span>${esc(l)}</span><b>${esc(d)}</b>${i?` <i>· ${esc(i)}</i>`:''}</div>`).join('')}).catch(()=>{$('#dist')&&($('#dist').innerHTML='<p class="sub">Distances could not be measured. Tap the map again.</p>')});
  if(!ids.length)return;const R_=await identifyAt(ll,ids,lot);if(tok!==_idTok||!$('#idl'))return;
  const hits=R_.filter(r=>r.feats.length),fail=R_.filter(r=>r.failed),by=new Map();for(const r of hits){const k=r.o[0];if(!by.has(k))by.set(k,{o:r.o,rows:[]});by.get(k).rows.push(...r.feats.map(a=>featHTML(k,r.m,a)))}
- $('#idl').innerHTML=(by.size?[...by.values()].map(({o,rows})=>`<h3>${esc(o[2])}</h3>${[...new Set(rows)].slice(0,4).join('')}`).join(''):`<p class="sub">${VIEW==='swra'?'None of the SPP 2.9 Water layers is mapped at this point.':'None of the layers you have on is mapped at this point.'}</p>`)
+ const extra=await localHits(ll);$('#idl').innerHTML=extra+(by.size||extra?[...by.values()].map(({o,rows})=>`<h3>${esc(o[2])}</h3>${[...new Set(rows)].slice(0,4).join('')}`).join(''):`<p class="sub">${VIEW==='swra'?'None of the SPP 2.9 Water layers is mapped at this point.':'None of the layers you have on is mapped at this point.'}</p>`)
   +(VIEW==='desk'&&ids.length<ALL.length?`<p class="sub">Only layers that are on are checked${ids.length?` (${[...new Set(ids)].length})`:''}.</p>`:'')+(fail.length?`<p class="sub">Could not check: ${esc([...new Set(fail.map(r=>r.o[2]))].join(', '))}. Try again.</p>`:'');
  if(VIEW==='swra'){const hit=id=>hits.find(r=>r.o[0]===id),sw=hits.filter(r=>/^sw[a-i]$/.test(r.o[0])).map(r=>r.o[2]),pd=hit('pdw2'),wh=hit('whp2'),sd=hit('sewd'),no=t=>`<i>Not within a mapped ${t}</i>`;
   const row=(t,v)=>`<div><span>${t}</span>${v}</div>`,nm=x=>esc(tc_(String(x??'').trim()));
@@ -1535,6 +1535,12 @@ AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entri
  let _t;map.on('moveend',()=>{if(!AMF.on.size)return;clearTimeout(_t);_t=setTimeout(AMF.draw,150)});
  const a=new URLSearchParams(location.hash.slice(1)).get('a');if(a)for(const k of a.split('.'))if(AMF.G[k])AMF.set(k,true)};
 AMF.init();
+function imgIdTargets(){const V=new Set(['hap','idx','cp','obl']),T=[];for(const[id,show]of Object.entries(typeof IMGON!=='undefined'?IMGON:{})){if(!V.has(id))continue;const o=IMGS.find(x=>x[0]===id);const t=(o[3].find(z=>z[1]===show)||[''])[0];T.push(['im_'+id,'Imagery',o[1]+(o[3].length>1?` (${t})`:''),o[2],String(show)])}return T}
+async function localHits(ll){let h='';
+ if(AMF.on?.size){const f=await AMF.near(ll,30).catch(()=>[]);if(f.length)h+=`<h3>Abandoned mine features within 30 m</h3>${f.slice(0,4).map(a=>`<div class="f"><b>${esc(AMF.title(a))}</b></div>`).join('')}`}
+ if(MFP.on&&MFP.lg){let hit=null;MFP.lg.eachLayer(p=>{if(hit||!p.getBounds().contains(ll))return;const r=p.getLatLngs()[0],x=ll.lng,y=ll.lat;let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a.lat>y)!==(b.lat>y)&&x<(b.lng-a.lng)*(y-a.lat)/(b.lat-a.lat)+a.lng)c=!c}if(c)hit=p});
+  if(hit)h+=`<h3>Mine footprint from satellite imagery (2019)</h3><div class="f">Inside a mapped mine disturbance footprint (Tang &amp; Werner 2023).</div>`}
+ return h}
 {const q=$('#lyrQ'),N=$('#lyrN'),P=$('#layers');let open0=null;
  q.addEventListener('input',()=>{const t=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean),D=[...P.querySelectorAll('details.sg')];
   if(open0==null)open0=new Map(D.map(d=>[d,d.open]));
