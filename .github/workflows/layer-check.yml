@@ -14,12 +14,13 @@ jobs:
         with:
           sparse-checkout: |
             index.html
+            js
             tools/check_layers.py
       - name: Check every SLIP layer the site uses
         id: chk
         run: |
           set +e
-          python3 tools/check_layers.py index.html > report.md
+          python3 tools/check_layers.py . > report.md
           echo "status=$?" >> "$GITHUB_OUTPUT"
           cat report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Open or update an issue when layers break

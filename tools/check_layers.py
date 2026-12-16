@@ -1,12 +1,15 @@
 """Nightly check that every SLIP map layer the site uses still exists.
-Reads index.html, collects (service, layer id) pairs, asks SLIP for each layer's metadata
+Reads index.html and js/*.js, collects (service, layer id) pairs, asks SLIP for each layer's metadata
 and prints a markdown summary. Exit code 1 if any layer is missing or erroring."""
 import json, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BASE = 'https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/'
 SVC = r"(?:\.\./Land_Monitor/Land_Monitor|[A-Z][A-Za-z_]+)"
-html = open(sys.argv[1] if len(sys.argv) > 1 else 'index.html', encoding='utf-8').read()
+import glob, os
+root = sys.argv[1] if len(sys.argv) > 1 else '.'
+if os.path.isfile(root): root = os.path.dirname(root) or '.'
+html = '\n'.join(open(f, encoding='utf-8').read() for f in [os.path.join(root, 'index.html')] + sorted(glob.glob(os.path.join(root, 'js', '*.js'))))
 pairs = {}
 def add(svc, ids, where):
     for i in str(ids).split(','):
