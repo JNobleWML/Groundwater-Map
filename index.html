@@ -181,7 +181,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 @media(prefers-reduced-motion:reduce){#panel{transition:none}}
 .leaflet-control-attribution{font-size:10.5px;line-height:1.4;max-width:calc(100vw - 24px)}
 .amfp table{border-collapse:collapse;margin:6px 0;font-size:12px}.amfp td{padding:1px 6px 1px 0;vertical-align:top}.amfp td:first-child{color:#666;white-space:nowrap}.amfp .small{font-size:11px;line-height:1.35}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.presets button{font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid #bbb;background:#fff;cursor:pointer;min-height:32px}.presets button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}</style></head><body class="v-wt">
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.presets button{font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid #bbb;background:#fff;cursor:pointer;min-height:32px}.presets button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}.welcome b:first-child{font-size:18px;line-height:1.3;display:block;margin-bottom:6px}button.inf{font:600 11px/1 system-ui,sans-serif;width:18px;height:18px;border-radius:50%;border:1px solid #888;background:#fff;color:#444;margin-left:6px;cursor:pointer;padding:0;vertical-align:1px}.infbox{margin:2px 0 8px 26px;padding:6px 8px;background:#f4f4f4;border-radius:6px}.infbox div+div{margin-top:4px}</style></head><body class="v-wt">
 <div class="bar">
   <div class="brand"><b>WA groundwater screening</b><span id="status">Loading…</span></div>
   <form class="find" role="search" onsubmit="return false"><input id="q" list="places" placeholder="Address, town, lat lon or MGA50 E N" autocomplete="off" aria-label="Find a site"><button id="go" type="submit">Find</button></form>
@@ -231,7 +231,13 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 </div>
 <aside id="panel" aria-label="Site details"><button class="grip" id="grip" aria-label="Show or hide site details"></button><div class="pin">
   <div id="status2"></div>
-  <div id="out"><div class="empty"><b>Pick a site</b>Tap the map or search a town or coordinates to see the modelled groundwater depth, the SSE check and the records nearby.</div></div>
+  <div id="out"><div class="empty welcome"><b>Groundwater, geology and site constraints for any WA site</b>Tap the map or search an address, town or coordinates. You get the modelled depth to the highest groundwater with its typical error, nearby bore and test-hole records, an SSE separation check, and what the state datasets map at the site, plus a desktop study, SSE or groundwater report to download.
+<p style="margin:12px 0 6px;font-weight:600">Try an example</p><div class="presets" id="examples">
+<button type="button" data-ex="-33.6930,115.3060,0,Rural lot near Busselton (SSE site)">SSE site, Busselton</button>
+<button type="button" data-ex="-32.3300,115.8250,1,Lot in Baldivis (geotech)">Geotech lot, Baldivis</button>
+<button type="button" data-ex="-30.7770,121.5050,2,Beside the Super Pit, Kalgoorlie (mining area)">Mining area, Kalgoorlie</button>
+<button type="button" data-ex="-28.7700,114.6100,3,Geraldton foreshore (coastal)">Coastal, Geraldton</button></div>
+<p class="sub" style="margin:10px 0 0">Screening only: confirm on site. Model and data sources are listed under Method, accuracy and sources.</p></div></div>
   <div class="req" id="reqbox">
     <div><label for="base">Base of LAA or footing (m below ground)</label><input id="base" type="number" min="0" step="0.1" value="0.5" inputmode="decimal"></div>
     <div><label for="sep">Required separation to groundwater (m)</label><input id="sep" type="number" min="0" step="0.1" value="1.5" inputmode="decimal"></div>
@@ -920,7 +926,7 @@ const viewOk=id=>isSw(id)?VIEW==='swra':VIEW==='desk';
 const SWG={};
 function swraSync(){const by={};for(const o of SWL)if(OVON.has(o[0]))(by[o[3]]??=[]).push(o[4]);
  for(const svc of new Set(SWL.map(o=>o[3]))){const show=(by[svc]||[]).join(',');let Ly=SWG[svc];if(!show){Ly?.remove();continue}
-  if(!Ly)Ly=SWG[svc]=new SlipLayer('',{svc,show,opacity:.6,minZoom:5,tileSize:512,pane:'slip',zIndex:svc==='Infrastructure_and_Utilities'?1:5,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP), CC BY 4.0'});
+  if(!Ly)Ly=SWG[svc]=new SlipLayer('',{svc,show,opacity:.6,minZoom:5,tileSize:512,pane:'slip',zIndex:svc==='Infrastructure_and_Utilities'?1:5,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP); licence per layer under i in Layers'});
   else if(Ly.options.show!==show){Ly.options.show=show;if(Ly._map)Ly.redraw()}
   VIEW==='swra'?Ly.addTo(map):Ly.remove()}}
 const SlipLayer=L.TileLayer.extend({getTileUrl(c){const s=this.getTileSize(),nw=c.scaleBy(s),z=c.z,P=L.CRS.EPSG3857,a=P.project(this._map.unproject(nw,z)),b=P.project(this._map.unproject(nw.add(s),z));
@@ -942,7 +948,7 @@ function slipPanel(){const G=[...new Set(OVL.map(o=>o[1]))];
 function slipCounts(){document.querySelectorAll('#slipL details.sg').forEach(d=>{const n=[...d.querySelectorAll('input[data-ov]')].filter(i=>i.checked).length;d.querySelector('.n').textContent=n?` · ${n} on`:''});
  const z=map.getZoom();for(const o of ALL){const h=document.querySelector(`#layers input[data-ov="${o[0]}"]`)?.parentNode.querySelector('.zh');if(h)h.hidden=!(OVON.has(o[0])&&z<o[6])}}
 async function setOv(id,on){const o=ALL.find(x=>x[0]===id);if(!o)return;const cb=document.querySelector(`#layers input[data-ov="${id}"]`);if(cb)cb.checked=on;const lg=document.querySelector(`#layers [data-lg="${id}"]`);
- if(on){OVON.add(id);if(isSw(id))swraSync();else (OVLAY[id]??=SHEETIX[id]?sheetIndexLayer(o):new SlipLayer('',{svc:o[3],show:o[4],opacity:o[5],minZoom:o[6],tileSize:512,pane:'slip',zIndex:RANK[id]||6,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP), CC BY 4.0'}));if(!isSw(id)&&viewOk(id))OVLAY[id].addTo(map);
+ if(on){OVON.add(id);if(isSw(id))swraSync();else (OVLAY[id]??=SHEETIX[id]?sheetIndexLayer(o):new SlipLayer('',{svc:o[3],show:o[4],opacity:o[5],minZoom:o[6],tileSize:512,pane:'slip',zIndex:RANK[id]||6,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP); licence per layer under i in Layers'}));if(!isSw(id)&&viewOk(id))OVLAY[id].addTo(map);
   if(lg&&SHEETIX[id]){lg.hidden=false;lg.innerHTML=`<span><i style="display:inline-block;width:16px;height:10px;border:1.6px solid ${SHEETIX[id]};margin-right:6px"></i>Sheet outline and name</span>`}
   else if(lg){lg.hidden=false;lg.innerHTML='<span class="sub">Loading legend…</span>';const it=await legendFor(o[3],o[4]);lg.innerHTML=it.slice(0,14).map(x=>`<span><img src="${x.img}" alt="">${esc(x.t)}</span>`).join('')+(it.length>14?`<span class="sub">+ ${it.length-14} more classes</span>`:'')}}
  else{OVON.delete(id);isSw(id)?swraSync():OVLAY[id]?.remove();if(lg){lg.hidden=true;lg.innerHTML=''}}
@@ -1300,7 +1306,7 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?g
  $('#out').innerHTML=`<p class="place"><b>${esc(label||`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`)}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA${Z} ${E.toFixed(0)} E ${N.toFixed(0)} N</p>
   <label class="lotsw"><input type="checkbox" id="lotOn"${LOTMODE?' checked':''}> Use the whole lot</label><p class="sub" id="lotInfo"${LOTMODE?'':' hidden'}>Finding the lot…</p>
   <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':`<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>`}</div>
-  ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD</div></dd></dl>`:''}
+  ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD · ${esc(MODELV())}</div></dd></dl>`:''}
   ${VIEW==='desk'?`<h2 style="margin-top:14px">Key findings ${LOTMODE?'for the lot':'at this point'}</h2><div class="swl" id="keyf"><p class="sub">Checking…</p></div>`:`<h2 style="margin-top:14px">Distances ${LOTMODE?'from the lot':'from the site'}</h2><div class="swl" id="dist"><p class="sub">Measuring…</p></div>`}
   ${genHTML(VIEW==='swra'?'sse':'desk',false)}`;
  $('#lotOn').onchange=e=>{LOTMODE=e.target.checked;if(!LOTMODE){LOTSEL=null;drawLot()}writeHash();viewPanel(ll,label)};$('#rpSse').onclick=()=>openReport('sse');
@@ -1536,6 +1542,30 @@ AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entri
  let _t;map.on('moveend',()=>{if(!AMF.on.size)return;clearTimeout(_t);_t=setTimeout(AMF.draw,150)});
  const a=new URLSearchParams(location.hash.slice(1)).get('a');if(a)for(const k of a.split('.'))if(AMF.G[k])AMF.set(k,true)};
 AMF.init();
+function MODELV(){const t=$('#hdr')?.textContent||'';const m=t.match(/model (v\d+)/);return 'WML model '+(m?m[1]:'')}
+var STATINF=[['Groundwater depth','WML regional depth-to-watertable model, built by WML from BoM/DWER bore levels, WAMEX records and WML test holes. Version, method and accuracy are under Method, accuracy and sources.'],
+['Watertable bores','Bore water levels from the BoM National Groundwater Information System and DWER Water Information Reporting. BoM data CC BY 4.0.'],
+['Shallow / perched','Bore records classed by WML as shallow or perched, from the BoM and DWER sources above.'],['Deep / confined','Deep or confined bore heads from BoM and DWER, shown for reference and not used as water-table levels.'],
+['Driller notes','Water depths read by WML from driller notes and logs in the BoM/DWER bore records.'],['WML test holes','WML site investigation test holes, shown without job, client or date.'],
+['Shafts','DMPE Abandoned Mines Inventory (extract 2019, surveys 1999 to 2011), CC BY 4.0.'],['Collapsed','DMPE Abandoned Mines Inventory, CC BY 4.0.'],['Pits and','DMPE Abandoned Mines Inventory, CC BY 4.0.'],['Shallow workings','DMPE Abandoned Mines Inventory, CC BY 4.0.'],['Dumps','DMPE Abandoned Mines Inventory, CC BY 4.0.'],['Infrastructure and','DMPE Abandoned Mines Inventory, CC BY 4.0.'],['Rehabilitated','DMPE Abandoned Mines Inventory, CC BY 4.0.'],
+['Mine footprints','Tang and Werner (2023), global mining footprints from 2019 satellite imagery, Zenodo, CC BY 4.0.'],
+['Landsat','Landgate Land Monitor (SLIP Land_Monitor service). Landgate licence, not CC BY.'],['Vegetation','Landgate Land Monitor (SLIP Land_Monitor service). Landgate licence, not CC BY.'],['Woody','Landgate Land Monitor. Landgate licence, not CC BY.'],
+['Salinity extent','Land Monitor salinity extent (DPIRD/Landgate), via SLIP.'],['Aerial photography flown','Landgate historical aerial photography project index (LGATE-202) via SLIP. Photos are ordered from Landgate.'],
+['Historical Metropolitan Sewerage','State Records Office (SRO-001) via SLIP, CC BY 4.0.'],['Geophysics','DMIRS geophysical imagery via SLIP, CC BY 4.0.'],['Department of Transport bathymetry','Department of Transport via SLIP.'],
+['Map and data coverage','Landgate, DWER and DoT coverage indexes via SLIP.'],['Cancelled historic survey plans','Landgate via SLIP, CC BY-NC 4.0.'],['Oblique aerial','Landgate oblique aerial imagery index via SLIP.'],
+['Localities','Landgate localities via SLIP.'],['Roads','Landgate roads, simplified (LGATE-195), via SLIP.'],['Watercourses','DWER hydrography via SLIP.']];
+var LINFO=null;async function linfo(){return LINFO??=await gjson('data/layerinfo.json').catch(()=>({}))}
+function infoTag(el){if(el.dataset.inf)return;const codes=[...new Set((el.textContent.match(/\b(DMIRS|DPIRD|DWER|DPLH|DBCA|OBRM|LGATE|FPC|DOT)-\d{3}\b/g)||[]))];
+ const ranges=[...el.textContent.matchAll(/\b(DMIRS|DPIRD|DWER|DPLH|DBCA|OBRM|LGATE|FPC|DOT)-(\d{3})(?:,? (?:to|and)? ?|,\s*)(\d{3})\b/g)].map(m=>`${m[1]}-${m[3]}`);
+ const all=[...new Set(codes.concat(ranges))];el.dataset.inf=1;const st=!all.length&&STATINF.find(x=>el.textContent.trim().startsWith(x[0]));if(!all.length&&!st)return;
+ const b=document.createElement('button');b.type='button';b.className='inf';b.textContent='i';b.setAttribute('aria-label','Source and licence');if(st)b.dataset.st=st[1];else b.dataset.codes=all.join(' ');el.appendChild(b)}
+new MutationObserver(()=>document.querySelectorAll('#layers label').forEach(infoTag)).observe($('#layers'),{childList:true,subtree:true});document.querySelectorAll('#layers label').forEach(infoTag);
+$('#layers').addEventListener('click',async e=>{const b=e.target.closest('button.inf');if(!b)return;e.preventDefault();e.stopPropagation();
+ const lab=b.closest('label'),nx=lab.nextElementSibling;if(nx?.classList.contains('infbox')){nx.remove();return}
+ if(b.dataset.st){const d=document.createElement('div');d.className='infbox sub';d.textContent=b.dataset.st;lab.after(d);return}
+ const I=await linfo(),rows=b.dataset.codes.split(' ').map(c=>{const r=I[c];return r?`<div><b>${esc(c)}</b> · ${esc(r[0])}<br>Licence: ${esc(r[1]||'see catalogue')} · catalogue record updated ${esc(r[2])} · ${ext(r[3],'catalogue page')}</div>`:`<div><b>${esc(c)}</b> · see data.wa.gov.au</div>`});
+ const d=document.createElement('div');d.className='infbox sub';d.innerHTML=rows.join('');lab.after(d)},true);
+$('#out').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;const[la,lo,p,...lab]=b.dataset.ex.split(',');const ll=L.latLng(+la,+lo);applyPreset(+p);map.setView(ll,16);query(ll,lab.join(','))});
 var PRESETS=[
  ['SSE site','Soils, drainage, waterlogging, ASS, flooding, water source protection and bore suitability',['sl','lq7','lq19','lqp','lqm','ass','fl','pdw','whpz','gbs','lps','cad'],[],0],
  ['Geotech lot','Surface and bedrock geology, soils, excavation, instability, ASS, contamination and contours',['gcz','gbr','reg','sl','wasg','lq20','lq18','ass','csd','c10','cad'],[],0],
