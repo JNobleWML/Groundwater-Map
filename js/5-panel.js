@@ -36,13 +36,13 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?g
  $('#out').innerHTML=`<p class="place"><b>${esc(label||`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`)}</b>${label?`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · `:''}MGA${Z} ${E.toFixed(0)} E ${N.toFixed(0)} N</p>
   <label class="lotsw"><input type="checkbox" id="lotOn"${LOTMODE?' checked':''}> Use the whole lot</label><p class="sub" id="lotInfo"${LOTMODE?'':' hidden'}>Finding the lot…</p>
   <h2 style="margin-top:14px">${VIEW==='swra'?'SPP 2.9 Water':'Mapped'} ${LOTMODE?'on this lot':'at this point'}</h2>${VIEW==='swra'?'<div class="swl" id="swv"><p class="sub">Looking up…</p></div>':''}<div class="idl" id="idl"${VIEW==='swra'?' hidden':''}>${ids.length?'<p class="sub">Looking up…</p>':`<p class="sub">Turn on SLIP layers in Layers to see what they map here, or generate the desktop study, which checks all ${QL.length} layers at once.</p>`}</div>
-  ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground<div class="sub">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD · ${esc(MODELV())}</div></dd></dl>`:''}
+  ${v?`<dl class="kv"><dt>Modelled highest groundwater</dt><dd>${v.dmin.toFixed(1)} m below ground</dd><dd class="sub" style="grid-column:1/-1;font-weight:400;margin-top:-2px">±${e.medae.toFixed(1)} m typical model error · ${(v.ground-v.dmin).toFixed(1)} m AHD · ${esc(MODELV())}</dd></dl>`:''}
   ${VIEW==='desk'?`<h2 style="margin-top:14px">Key findings ${LOTMODE?'for the lot':'at this point'}</h2><div class="swl" id="keyf"><p class="sub">Checking…</p></div>`:`<h2 style="margin-top:14px">Distances ${LOTMODE?'from the lot':'from the site'}</h2><div class="swl" id="dist"><p class="sub">Measuring…</p></div>`}
   ${genHTML(VIEW==='swra'?'sse':'desk',false)}`;
  $('#lotOn').onchange=e=>{LOTMODE=e.target.checked;if(!LOTMODE){LOTSEL=null;drawLot()}writeHash();viewPanel(ll,label)};$('#rpSse').onclick=()=>openReport('sse');
  $('#rpDesk').onclick=()=>openReport('desk');$('#rpOpen').onclick=()=>openReport('gw');if(!v){$('#rpOpen').disabled=$('#rpDesk').disabled=$('#rpSse').disabled=true}
  $('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
- let lot=null;if(lotP){lot=await lotP;if(tok!==_idTok)return;LOTSEL=lot;drawLot();$('#lotInfo').textContent=lot?`${lot.address||'Lot'}${lot.lot_number?` (Lot ${lot.lot_number})`:''} · ${lot.area.toLocaleString('en-AU')} m²`:'No lot found at this point; using the point.'}
+ let lot=null;if(lotP){lot=await lotP;if(tok!==_idTok)return;LOTSEL=lot;drawLot();const li=$('#lotInfo');if(li)li.textContent=lot?`${lot.address||'Lot'}${lot.lot_number?` (Lot ${lot.lot_number})`:''} · ${lot.area.toLocaleString('en-AU')} m²`:'No lot found at this point; using the point.'}
  if(VIEW==='desk')setTimeout(()=>{if(tok===_idTok&&VIEW==='desk')cachedStudy(ll,lot).catch(()=>{})},1500);
  if(VIEW==='desk')keyFindings(ll,lot).then(h=>{if(tok===_idTok&&$('#keyf'))$('#keyf').innerHTML=h}).catch(()=>{$('#keyf')&&($('#keyf').innerHTML='<p class="sub">Key findings could not be checked. Tap the map again.</p>')});
  else runDistances(ll,lot).then(D=>{if(tok!==_idTok||!$('#dist'))return;$('#dist').innerHTML=distRows(D,!!lot).map(([l,d,i])=>`<div><span>${esc(l)}</span><b>${esc(d)}</b>${i?` <i>· ${esc(i)}</i>`:''}</div>`).join('')}).catch(()=>{$('#dist')&&($('#dist').innerHTML='<p class="sub">Distances could not be measured. Tap the map again.</p>')});
@@ -110,7 +110,7 @@ const ext=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`;
 // whole-lot mode
 let LOTMODE=true,LOTSEL=null,LOTL=null;   // whole lot by default; the panel switch turns it off (lot=0 in the link)
 const lotHas=(lot,ll)=>inRings([ll.lng,ll.lat],lot.rings);
-async function getLot(ll){try{const d=await slipPost('Places_and_Addresses',4,{geometry:`${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'true',outSR:'4326',resultRecordCount:'1'});
+async function getLot(ll){try{const d=await slipPost('Places_and_Addresses',4,{geometry:`${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'true',outSR:'4326',resultRecordCount:'2'});
   const f=d.features?.[0];if(!f?.geometry?.rings)return null;const a=lowA(f.attributes),rings=f.geometry.rings,Z='MGA'+mgaZ(ll.lng);
   const area=Math.abs(rings.reduce((t,ring)=>{const p=ring.map(q=>proj4('WGS84',Z,q));let A=0;for(let i=0,j=p.length-1;i<p.length;j=i++)A+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return t+A/2},0));
   const big=rings.reduce((m,r)=>r.length>m.length?r:m,[]),c=big.reduce((s,q)=>[s[0]+q[0]/big.length,s[1]+q[1]/big.length],[0,0]);
@@ -209,7 +209,7 @@ async function downloadWord(W,title,site){const bt=W.document.getElementById('rp
 
 // Desktop study panel: the main desktop-study findings for the lot or point, from a subset of the report's lookups
 const KF_LAYERS=['Geology 1:500K Cenozoic','Geology 1:100K Bedrock','WA Soil Groups','Soil Landscape (Best Available)',...ASSR.map(a=>'ASS Risk '+a[1]),'Perth Depth to Groundwater Contours','Groundwater Salinity',
- 'Local Planning Scheme Zones','Bushfire Prone Areas','Floodplain Area','Floodplain 1 in 100 AEP','Floodplain Development Control','Public Drinking Water Source Area','Aboriginal Heritage Register','Contaminated Sites'];
+ 'Region Scheme Zones','Bushfire Prone Areas','Floodplain Area','Floodplain 1 in 100 AEP','Floodplain Development Control','Public Drinking Water Source Area','Aboriginal Heritage Register','Contaminated Sites'];
 async function keyFindings(ll,lot){const raw={};let KF_AMF=null;await Promise.all([AMF.near(ll,1000).then(f=>{KF_AMF=AMF.summary(f)}).catch(()=>{}),...QL.filter(q=>KF_LAYERS.includes(q[0])).map(async q=>{raw[q[0]]=await slipQuery(q,ll,lot)})]);
  const S=buildStudy(raw,ll).sections,no=t=>`<i>Not within a mapped ${t}</i>`,bad=k=>KF_LAYERS.filter(n=>(SECTION_LAYERS[k]||[]).includes(n)).some(n=>raw[n]&&!raw[n].success),row=(t,v,k)=>`<div><span>${t}</span>${k&&bad(k)?'<i>Could not check</i>':v}</div>`,B=x=>`<b>${esc(x)}</b>`;
  const g=S.geology,so=S.soils,a=S.acid_sulfate_soils,gw=S.groundwater,z=S.zoning,h=S.aboriginal_heritage,c=S.contamination,w=S.water_resources,f=S.flooding;
@@ -219,7 +219,7 @@ async function keyFindings(ll,lot){const raw={};let KF_AMF=null;await Promise.al
   +(gw.depth_to_groundwater_m?row('Mapped depth to groundwater',B(`${g_(gw.depth_to_groundwater_m.min)} m minimum`)+' <i>· DWER 2019 contours</i>'):'')
   +(last?.v?row('Modelled highest groundwater',B(`${last.v.dmin.toFixed(1)} m below ground`)+` <i>· WML model ±${err(last.v.dom,last.v.block).medae.toFixed(1)} m</i>`):'')
   +row('Groundwater salinity',S.gw_salinity.salinity_range?B(S.gw_salinity.salinity_range+' mg/L TDS'):no('groundwater salinity area'),'gw_salinity')
-  +row('Zoning',z.zone?B(z.zone)+(z.scheme?` <i>· ${esc(z.scheme)}</i>`:''):no('zoning area'),'zoning')
+  +row('Region scheme',z.zone?B(z.zone)+(z.scheme?` <i>· ${esc(z.scheme)}</i>`:''):no('region scheme area'),'zoning')
   +row('Bushfire prone area',S.bushfire.in_bpa?B('Yes')+(raw['Bushfire Prone Areas']?.features?.[0]?.planningarea?` <i>· ${esc(raw['Bushfire Prone Areas'].features[0].planningarea)}</i>`:''):no('bushfire prone area'),'bushfire')
   +row('Flooding',f.in_floodplain?B('In DWER mapped floodplain')+` <i>· ${esc(f.zone.split(';')[0])}</i>`:no('DWER floodplain area'),'flooding')
   +row('Drinking water source area',w.in_pdwsa?B(tc_(w.pdwsa_name||'Yes'))+(w.pdwsa_priority?` <i>· ${esc(w.pdwsa_priority)}</i>`:''):no('public drinking water source area'),'water_resources')

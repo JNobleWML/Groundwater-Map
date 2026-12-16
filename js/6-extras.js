@@ -79,3 +79,5 @@ if(new URLSearchParams(location.hash.slice(1)).get('mf')==='1')MFP.set(true);
 slipPanel();
 boot().catch(e=>{$('#status').textContent='Load error: '+e.message});
 
+// a link pasted into the same tab changes only the hash; reload so the new site and layers apply
+addEventListener('hashchange',()=>location.reload());

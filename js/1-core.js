@@ -1,5 +1,5 @@
 // WA groundwater screening: core (part 1 of 6). Loaded in order by index.html; all parts share one global scope.
-var APPCSS='';fetch('css/app.css?v=20261216').then(r=>r.text()).then(t=>APPCSS=t).catch(()=>{});
+var APPCSS='';fetch('css/app.css?v=20261217').then(r=>r.text()).then(t=>APPCSS=t).catch(()=>{});
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 for(const z of [49,50,51,52])proj4.defs('MGA'+z,`+proj=utm +zone=${z} +south +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs`);
 const mgaZ=lon=>Math.min(52,Math.max(49,Math.floor((lon+180)/6)+1));
@@ -19,7 +19,10 @@ map.attributionControl.setPrefix(false).addAttribution('Model © WML · © OpenS
 // background maps: both CC BY 4.0, free for commercial use with attribution
 const BASE={topo:L.tileLayer('https://services.ga.gov.au/gis/rest/services/NationalBaseMap/MapServer/tile/{z}/{y}/{x}',{pane:'base',maxNativeZoom:16,maxZoom:17,attribution:'Base map © Geoscience Australia (CC BY 4.0)'}),
  sat:L.tileLayer.wms('https://ows.dea.ga.gov.au/',{pane:'base',layers:'ga_ls8cls9c_gm_cyear_3',format:'image/png',version:'1.3.0',time:'2024-01-01',maxZoom:17,attribution:'Imagery © Geoscience Australia, DEA Landsat 2024 (CC BY 4.0)'})};
-let bm='topo';const setBase=k=>{bm=k;for(const x in BASE)BASE[x].remove();if(BASE[k])BASE[k].addTo(map);document.querySelectorAll('#basemaps input').forEach(i=>i.checked=i.value===k);$('#map').classList.toggle('sat',k==='sat');writeHash()};
+// GA tiles sometimes fail (outage, or blocked by a network): after repeated errors with nothing loaded, swap in OpenStreetMap so the map is never blank
+BASE.osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{pane:'base',maxZoom:19,attribution:'Base map © OpenStreetMap contributors'});
+let topoDead=false;{let bad=0,good=0;BASE.topo.on('tileload',()=>good++).on('tileerror',()=>{if(++bad>=6&&!good&&!topoDead){topoDead=true;if(bm!=='topo')return;BASE.topo.remove();BASE.osm.addTo(map);const l=document.querySelector('#basemaps input[value=topo]')?.parentElement;if(l)l.lastChild.textContent=' Topographic (OpenStreetMap; Geoscience Australia map not reachable)'}})}
+let bm='topo';const setBase=k=>{bm=k;for(const x in BASE)BASE[x].remove();const kk=k==='topo'&&topoDead?'osm':k;if(BASE[kk])BASE[kk].addTo(map);document.querySelectorAll('#basemaps input').forEach(i=>i.checked=i.value===k);$('#map').classList.toggle('sat',k==='sat');writeHash()};
 const BLK=k=>IDX?.blocks[k]||{domains:{},cv_by_domain:{},cv:{rmse:5,medae:2}}, domName=(d,k)=>BLK(k).domains[d]||'';
 const err=(d,k)=>{const b=BLK(k),c=b.cv_by_domain[domName(d,k)]||b.cv;return{rmse:c.rmse,medae:c.medae}};
 const req=()=>Math.max(0,(+$('#base').value||0)+(+$('#sep').value||0));

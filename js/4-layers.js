@@ -25,7 +25,6 @@ const OVL=[   // [id, group, label, service, layers shown, opacity, min zoom]
  ['whpz','Water','Wellhead protection zones (DPLH-116)','Property_and_Planning','145',.7,9],
  ['fl','Water','Floodplain mapping (DWER-020, DWER-014, DWER-003)','Water','21,23,54',.6,8],
  ['flp','Water','Flood level points (DWER-019)','Water','0',1,12],
- ['lps','Planning','Local planning scheme zones (DPLH-071)','Property_and_Planning','112',.6,12],
  ['spp','Planning','SPP 2.6 coastal planning (DPLH-055)','Property_and_Planning','74',1,9],
  ['bpa','Planning','Bushfire prone areas (OBRM-026)','Bush_Fire_Prone_Areas','23',.5,8],
  ['ach','Planning','Aboriginal cultural heritage register (DPLH-099)','People_and_Society','18',.7,7],
@@ -48,7 +47,7 @@ const viewOk=id=>isSw(id)?VIEW==='swra':VIEW==='desk';
 const SWG={};
 function swraSync(){const by={};for(const o of SWL)if(OVON.has(o[0]))(by[o[3]]??=[]).push(o[4]);
  for(const svc of new Set(SWL.map(o=>o[3]))){const show=(by[svc]||[]).join(',');let Ly=SWG[svc];if(!show){Ly?.remove();continue}
-  if(!Ly)Ly=SWG[svc]=new SlipLayer('',{svc,show,opacity:.6,minZoom:5,tileSize:512,pane:'slip',zIndex:svc==='Infrastructure_and_Utilities'?1:5,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP); licence per layer under i in Layers'});
+  if(!Ly)Ly=SWG[svc]=new SlipLayer('',{svc,show,opacity:.6,minZoom:5,tileSize:512,pane:'slip',zIndex:svc==='Infrastructure_and_Utilities'?1:5,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP)'});
   else if(Ly.options.show!==show){Ly.options.show=show;if(Ly._map)Ly.redraw()}
   VIEW==='swra'?Ly.addTo(map):Ly.remove()}}
 const SlipLayer=L.TileLayer.extend({getTileUrl(c){const s=this.getTileSize(),nw=c.scaleBy(s),z=c.z,P=L.CRS.EPSG3857,a=P.project(this._map.unproject(nw,z)),b=P.project(this._map.unproject(nw.add(s),z));
@@ -70,10 +69,10 @@ function slipPanel(){const G=[...new Set(OVL.map(o=>o[1]))];
 function slipCounts(){document.querySelectorAll('#slipL details.sg').forEach(d=>{const n=[...d.querySelectorAll('input[data-ov]')].filter(i=>i.checked).length;d.querySelector('.n').textContent=n?` · ${n} on`:''});
  const z=map.getZoom();for(const o of ALL){const h=document.querySelector(`#layers input[data-ov="${o[0]}"]`)?.parentNode.querySelector('.zh');if(h)h.hidden=!(OVON.has(o[0])&&z<o[6])}}
 async function setOv(id,on){const o=ALL.find(x=>x[0]===id);if(!o)return;const cb=document.querySelector(`#layers input[data-ov="${id}"]`);if(cb)cb.checked=on;const lg=document.querySelector(`#layers [data-lg="${id}"]`);
- if(on){OVON.add(id);if(isSw(id))swraSync();else (OVLAY[id]??=SHEETIX[id]?sheetIndexLayer(o):new SlipLayer('',{svc:o[3],show:o[4],opacity:o[5],minZoom:o[6],tileSize:512,pane:'slip',zIndex:RANK[id]||6,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP); licence per layer under i in Layers'}));if(!isSw(id)&&viewOk(id))OVLAY[id].addTo(map);
+ if(on){OVON.add(id);if(isSw(id))swraSync();else (OVLAY[id]??=SHEETIX[id]?sheetIndexLayer(o):new SlipLayer('',{svc:o[3],show:o[4],opacity:o[5],minZoom:o[6],tileSize:512,pane:'slip',zIndex:RANK[id]||6,updateWhenZooming:false,keepBuffer:0,attribution:'Overlays © State of WA (SLIP)'}));if(!isSw(id)&&viewOk(id))OVLAY[id].addTo(map);
   if(lg&&SHEETIX[id]){lg.hidden=false;lg.innerHTML=`<span><i style="display:inline-block;width:16px;height:10px;border:1.6px solid ${SHEETIX[id]};margin-right:6px"></i>Sheet outline and name</span>`}
-  else if(lg){lg.hidden=false;lg.innerHTML='<span class="sub">Loading legend…</span>';const it=await legendFor(o[3],o[4]);lg.innerHTML=it.slice(0,14).map(x=>`<span><img src="${x.img}" alt="">${esc(x.t)}</span>`).join('')+(it.length>14?`<span class="sub">+ ${it.length-14} more classes</span>`:'')}}
- else{OVON.delete(id);isSw(id)?swraSync():OVLAY[id]?.remove();if(lg){lg.hidden=true;lg.innerHTML=''}}
+  else if(lg){lg.hidden=false;lg.innerHTML='<span class="sub">Loading legend…</span>';const it=await legendFor(o[3],o[4]);const lab=cb?.closest('label');lab?.querySelector('.lgi')?.remove();if(it.length===1&&!it[0].t&&lab){lg.hidden=true;lg.innerHTML='';lab.querySelector('input').insertAdjacentHTML('afterend',`<img class="lgi" src="${it[0].img}" alt="">`)}else lg.innerHTML=it.slice(0,14).map(x=>`<span><img src="${x.img}" alt="">${esc(x.t)}</span>`).join('')+(it.length>14?`<span class="sub">+ ${it.length-14} more classes</span>`:'')}}
+ else{OVON.delete(id);isSw(id)?swraSync():OVLAY[id]?.remove();cb?.closest('label')?.querySelector('.lgi')?.remove();if(lg){lg.hidden=true;lg.innerHTML=''}}
  slipCounts();writeHash()}
 map.on('zoomend',slipCounts);
 
@@ -103,7 +102,7 @@ const QL=[   // [name, service, layer, description, {r: search radius m, n: max 
  ['Aboriginal Heritage Protected Areas','Property_and_Planning',138,'Aboriginal Heritage - Protected Areas (DPLH-108), within 500 m',{r:500,n:10}],
  ['Public Drinking Water Source Area','Water',24,'Public Drinking Water Source Areas (DWER-033)'],
  ['Wellhead Protection Zones','Property_and_Planning',145,'Wellhead Protection Zones, SPP 2.9 Water layer (DPLH-116), within 500 m',{r:500,n:5}],
- ['Local Planning Scheme Zones','Property_and_Planning',112,'Local Planning Scheme - Zones and Reserves (DPLH-071)'],
+ ['Region Scheme Zones','Property_and_Planning',48,'Region Scheme - Zones and Reserves (DPLH-023)'],
  ['SPP 2.6 Coastal Planning','Property_and_Planning',74,'State Planning Policy 2.6 State Coastal Planning (DPLH-055), within 300 m',{r:300,n:3}],
  ['Contaminated Sites','Environment',5,'Contaminated Sites Database (DWER-059), within 500 m',{r:500,n:20}],
  ['Mineral Exploration Drillholes','Industry_and_Mining',28,'Mineral Exploration Drillholes, open file (DMIRS-046), within 2 km',{r:2000,n:40,g:1}],
@@ -117,7 +116,6 @@ const QL=[   // [name, service, layer, description, {r: search radius m, n: max 
  ['Peel-Harvey Coastal Plain Catchment','Property_and_Planning',147,'SPP 2.9 Water, Peel-Harvey Coastal Plain Catchment (DPLH-116)'],
  ['Swan Canning Development Control Area','Property_and_Planning',149,'SPP 2.9 Water, Swan Canning Development Control Area (DPLH-116)'],
  ['Sewer District','Infrastructure_and_Utilities',80,'Water Corporation Sewer Districts (WCORP-345)'],
- ['R-Codes','Property_and_Planning',111,'Local Planning Scheme - R Codes (DPLH-070)'],
  ['Native Vegetation Extent','Environment',18,'Native Vegetation Extent (DPIRD-005)'],
  ['Pre-European Vegetation','Environment',17,'Pre-European Vegetation (DPIRD-006)'],
  ['2 m Contours','Terrain',0,'2 metre contours (DPIRD-072), within 50 m of the site point',{r:50,n:100,pt:1}],
@@ -155,7 +153,7 @@ function extraInfo(R){const rows=[],y=v=>{const n=+v;return isFinite(n)&&n?new D
  add('Faults and Dykes within 500 m','Faults and dykes within 500 m',a=>[...new Set(a.map(t=>esc(`${txt_(t.feature)}${t.name?' ('+txt_(t.name)+')':''}`)))].join('<br>'));
  return{rows,fail}}
 async function slipQuery([name,svc,id,desc,o={}],ll,lot){
- const p={...geomParams(ll,o.pt?null:lot),spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:o.g?'true':'false',outSR:'4326'};if(o.r){p.distance=o.r;p.units='esriSRUnit_Meter'}if(o.n)p.resultRecordCount=o.n;
+ const p={...geomParams(ll,o.pt?null:lot),spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:o.g?'true':'false',outSR:'4326'};if(o.r){p.distance=o.r;p.units='esriSRUnit_Meter'}if(o.n)p.resultRecordCount=Math.max(2,o.n);
  try{const d=await slipPost(svc,id,p);
   const F=(d.features||[]).map(f=>{const a=lowA(f.attributes);const g=f.geometry;if(g){a._geom=g;if(g.x!=null)a._distance_m=Math.round(map.distance(ll,L.latLng(g.y,g.x)))}return a});
   F.sort((a,b)=>(a._distance_m??0)-(b._distance_m??0));return{success:true,count:F.length,features:F}}
@@ -179,7 +177,7 @@ const ASS_TXT={1:'High to moderate risk of ASS occurring within 3 m of natural s
 const SECTION_LAYERS={acid_sulfate_soils:ASSR.map(a=>'ASS Risk '+a[1]),geology:['Geology 1:500K Cenozoic','Geology 1:100K Bedrock','Geology 1:500K Bedrock'],
  soils:['WA Soil Groups','Soil Landscape (Best Available)','DPIRD Soil Landscape Systems','DPIRD Soil Landscape Zones'],groundwater:['DWER Water Information Sites','Perth Depth to Groundwater Contours','Groundwater Areas'],
  gw_salinity:['Groundwater Salinity'],flooding:['Floodplain Area','Floodplain 1 in 100 AEP','Floodplain Development Control'],bushfire:['Bushfire Prone Areas'],aboriginal_heritage:['Aboriginal Heritage Register','Aboriginal Heritage Protected Areas'],
- water_resources:['Public Drinking Water Source Area','Peel-Harvey Coastal Plain Catchment','Swan Canning Development Control Area','Sewer District'],wellhead_protection:['Wellhead Protection Zones'],zoning:['Local Planning Scheme Zones'],coastal:['SPP 2.6 Coastal Planning'],
+ water_resources:['Public Drinking Water Source Area','Peel-Harvey Coastal Plain Catchment','Swan Canning Development Control Area','Sewer District'],wellhead_protection:['Wellhead Protection Zones'],zoning:['Region Scheme Zones'],coastal:['SPP 2.6 Coastal Planning'],
  dpird_land_quality:LQL.map(q=>'DPIRD '+q[2]),contamination:['Contaminated Sites'],drillholes:['Mineral Exploration Drillholes']};
 function buildStudy(R,ll){const s={},flags=[],gaps=[];
  // acid sulfate soils
@@ -261,12 +259,12 @@ function buildStudy(R,ll){const s={},flags=[],gaps=[];
   if(Object.keys(a).length){S.in_wellhead_zone=true;const nm=txt_(a.name||a.label);S.details='A Wellhead Protection Zone'+(nm?` (${nm})`:'')+' is mapped within 500 m of the site.';S.flags.push('WELLHEAD: Wellhead Protection Zone within 500 m. Onsite wastewater disposal is constrained; confirm against the Planning for Water Guidelines.')}
   else if(st_(R,'Wellhead Protection Zones')==='empty')S.details='No Wellhead Protection Zone is mapped within 500 m of the site.';s.wellhead_protection=S}
  // zoning
- {const S={zone:'',scheme:'',lga:'',details:'',flags:[]},a=f1_(R,'Local Planning Scheme Zones');
-  if(Object.keys(a).length){S.zone=txt_(a.zone);S.lga=txt_(a.lga);const nam=title_(a.scheme_nam),no=txt_(a.scheme_no);
-   S.scheme=S.lga&&no?`${S.lga} Local Planning Scheme No. ${no}`:nam?`${nam} Local Planning Scheme`+(no?` No. ${no}`:''):'';
-   if(S.zone)S.details=`The site is zoned ${S.zone}`+(S.scheme?` under the ${S.scheme}.`:'.');
-   if(has_(S.zone,'industr','service station'))S.flags.push(`ZONING: site zoned ${S.zone}. Past land use should be reviewed for potential contamination.`)}
-  else if(st_(R,'Local Planning Scheme Zones')==='empty')S.details='No Local Planning Scheme zone was returned (the site may be reserved under a region scheme or outside a scheme area).';
+ {const S={zone:'',scheme:'',lga:'',details:'',flags:[]},a=f1_(R,'Region Scheme Zones'),RSN={MRS:'Metropolitan Region Scheme',PRS:'Peel Region Scheme',GBRS:'Greater Bunbury Region Scheme'};
+  const LOC=' Local planning scheme zoning and R-Codes are no longer published on the public SLIP service; check the local government scheme map or PlanWA.';
+  if(Object.keys(a).length){S.zone=txt_(a.descriptio);const cl=txt_(a.rs_class);S.scheme=RSN[txt_(a.reg_scheme)]||txt_(a.reg_scheme);
+   if(S.zone)S.details=`Under the ${S.scheme||'region scheme'} the site is ${/reserve/i.test(cl)?'reserved for':'in the'} ${S.zone} ${/reserve/i.test(cl)?'reserve':'zone'}.`+LOC;
+   if(has_(S.zone,'industr'))S.flags.push(`ZONING: region scheme ${S.zone}. Past land use should be reviewed for potential contamination.`)}
+  else if(st_(R,'Region Scheme Zones')==='empty')S.details='The site is outside the Perth, Peel and Greater Bunbury region schemes.'+LOC;
   const lga=txt_(f1_(R,'Local Government').name);if(lga)S.lga_name=(lga.includes(',')?title_(lga.split(',')[1].trim()+' '+lga.split(',')[0].trim()):title_(lga)).replace(/\bOf\b/g,'of');s.zoning=S}
  // coastal
  {const S={in_coastal_zone:false,details:'',flags:[]};if(fe_(R,'SPP 2.6 Coastal Planning').length){S.in_coastal_zone=true;S.details='A State Planning Policy 2.6 (State Coastal Planning) mapped feature lies within 300 m of the site.';

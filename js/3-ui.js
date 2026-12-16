@@ -101,11 +101,17 @@ document.querySelectorAll('#basemaps input').forEach(i=>i.addEventListener('chan
 // opacity on the whole layer, not each sheet image: overlapping sheet edges then join without seams
 const setOp=()=>map.getPane('model').style.opacity=map.getPane('smooth').style.opacity=$('#op').value;setOp();map.getPane('hill').style.opacity=.5;
 $('#op').addEventListener('input',setOp);
-function go(){const t=$('#q').value.trim();if(!t)return;const nums=t.replace(/\b(?:mga|zone|z)\s*(49|50|51|52)\b/i,'').match(/-?\d+(\.\d+)?/g)?.map(Number),P=window._places||[];
- if(nums?.length>=2&&!/[a-z]{3,}/i.test(t.replace(/\b(?:mga|zone|z)\s*(49|50|51|52)\b/ig,'').replace(/\b(?:mga|zone)\b/ig,''))){let [a,b]=nums,ll;
-  if(Math.abs(a)>1000&&Math.abs(b)>1000){if(a>b)[a,b]=[b,a];const zm=t.match(/\b(?:mga|zone|z)\s*(49|50|51|52)\b/i),[lo,la]=proj4('MGA'+(zm?zm[1]:50),'WGS84',[a,b]);ll=L.latLng(la,lo)}else{if(Math.abs(a)>90)[a,b]=[b,a];ll=L.latLng(a,b)}
+function go(){const t=$('#q').value.trim();if(!t)return;const P=window._places||[];
+ const ZRE=/\b(?:mga|zone|z)\s*(49|50|51|52)\b/i;let zm=t.match(ZRE)?.[1];const nums=t.replace(ZRE,'').match(/-?\d+(\.\d+)?/g)?.map(Number);
+ if(nums?.length>=2&&!/[a-z]{3,}/i.test(t.replace(/\b(?:mga|zone|z)\s*(49|50|51|52)\b/ig,'').replace(/\b(?:mga|zone)\b/ig,''))){let n=nums,ll;
+  if(n.length===3&&!zm&&[49,50,51,52].includes(n[0])&&Math.abs(n[1])>1000&&Math.abs(n[2])>1000){zm=n[0];n=n.slice(1)}   // "50 392073 6464315"
+  let [a,b]=n;
+  if(Math.abs(a)>1000&&Math.abs(b)>1000){if(a>b)[a,b]=[b,a];const [lo,la]=proj4('MGA'+(zm||50),'WGS84',[a,b]);ll=L.latLng(la,lo)}
+  else{const h=t.toUpperCase().match(/[NSEW]/g)||[];if(Math.abs(a)>90||(h[0]==='E'||h[0]==='W'))[a,b]=[b,a];if(/S/.test(h.join(''))&&a>0)a=-a;if(/W/.test(h.join(''))&&b>0)b=-b;
+   if(Math.abs(a)>90||Math.abs(b)>180){openPanel();rescueReq();$('#out').innerHTML=`<div class="empty"><b>“${esc(t)}” is not a valid position</b>Latitude must be between -90 and 90 and longitude between -180 and 180 (WA is about -14 to -35 latitude, 113 to 129 longitude). For MGA give easting then northing, e.g. 392073 6464315 or Z51 356939 6594156.</div>`;$('#near').innerHTML='';return}
+   ll=L.latLng(a,b)}
   map.setView(ll,Math.max(map.getZoom(),13));query(ll,t);return}
- const lt=t.toLowerCase(),p=P.find(x=>x[0].toLowerCase()===lt)||P.find(x=>x[0].toLowerCase().startsWith(lt));
+ const lt=t.toLowerCase().replace(/^mt\.?\s/,'mount '),p=P.find(x=>x[0].toLowerCase()===lt)||P.find(x=>x[0].toLowerCase().startsWith(lt));
  const addrLike=/\d/.test(t)&&/[a-z]{3,}/i.test(t);
  if(p&&!addrLike){const ll=L.latLng(p[1],p[2]);map.setView(ll,13);query(ll,p[0]);return}
  addressSearch(t).then(r=>{if(r){map.setView(r.ll,16);query(r.ll,r.label);if(r.note)$('#out .place').insertAdjacentHTML('beforeend',`<span class="sub refine" style="display:block">${esc(r.note)}</span>`)}
