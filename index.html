@@ -589,7 +589,7 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
  W.document.open();W.document.write(rpShell(kind));W.document.close();const A=W.document.getElementById('rp'),R={get hidden(){return W.closed}};
  W.document.getElementById('rpClose').onclick=()=>W.close();W.document.getElementById('rpPrint').onclick=()=>W.print();
  // the report always uses the full-detail sheets, never the coarse preview
- const ll0=last.ll,lab=last.label;let _sp='';const lotP0=LOTMODE?(LOTSEL&&lotHas(LOTSEL,ll0)?Promise.resolve(LOTSEL):getLot(ll0)):Promise.resolve(null),studyP=kind==='gw'?null:lotP0.then(l=>runStudy(ll0,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp},l));if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull(true);
+ const ll0=last.ll,lab=last.label;let _sp='';const lotP0=LOTMODE?(LOTSEL&&lotHas(LOTSEL,ll0)?Promise.resolve(LOTSEL):getLot(ll0)):Promise.resolve(null),studyP=kind==='gw'?null:lotP0.then(l=>cachedStudy(ll0,l,(i,n)=>{_sp=`SLIP mapping: ${i} of ${n} layers queried`;const pg=W.document.getElementById('rpProg');if(pg)pg.textContent=_sp},l));if(map.getZoom()<12.5)map.setView(ll0,13,{animate:false});else map.panTo(ll0,{animate:false});ensureFull(true);
  const k0=1/Math.cos(ll0.lat*Math.PI/180),P0=L.CRS.EPSG3857.project(ll0),FB=L.latLngBounds(L.CRS.EPSG3857.unproject(L.point(P0.x-3000*k0,P0.y-2000*k0)),L.CRS.EPSG3857.unproject(L.point(P0.x+3000*k0,P0.y+2000*k0)));
  const need=IDX.sheets.filter(m=>L.latLngBounds(m.bounds).intersects(FB)).map(m=>m.name);let full=false;
  for(const t0=Date.now();Date.now()-t0<120000;){if(need.every(n=>BYNAME[n]?.tier==='full')){full=true;break}if(R.hidden)return;await new Promise(r=>setTimeout(r,400))}
@@ -665,7 +665,7 @@ async function openReport(kind='gw'){if(!last?.ll||kind==='gw'&&!last?.v)return;
   S_.bushfire.in_bpa&&['bpa','Bush_Fire_Prone_Areas','23',500,'Bushfire prone areas','Bushfire Prone Area',.6,true,'Map of Bush Fire Prone Areas (OBRM-026).'],
   S_.aboriginal_heritage.sites_nearby&&['ach','People_and_Society','18',1500,'Aboriginal cultural heritage register',`${S_.aboriginal_heritage.sites_nearby} place(s) within 1 km`,.75,false,'DPLH Aboriginal Cultural Heritage Register (DPLH-099).'],
   S_.contamination.sites_nearby&&['csd','Environment','5',750,'Contaminated sites database',`${S_.contamination.sites_nearby} parcel(s) within 500 m`,.8,true,'DWER Contaminated Sites Database (DWER-059).']].filter(Boolean);
- FIGLOT=study.lot_used?lot0:null;const FIG={};let fi=0;await Promise.all(Array.from({length:4},async()=>{while(fi<FIGS.length){const f=FIGS[fi++];try{FIG[f[0]]={url:await slipFigure(L_.ll,f[1],f[2],f[3],f[4],f[5],f[6],f[7]),cap:f[8]}}catch(e){}}}));
+ FIGLOT=study.lot_used?lot0:null;const FIG={};let fi=0;await Promise.all(Array.from({length:10},async()=>{while(fi<FIGS.length){const f=FIGS[fi++];try{FIG[f[0]]={url:await slipFigure(L_.ll,f[1],f[2],f[3],f[4],f[5],f[6],f[7]),cap:f[8]}}catch(e){}}}));
  FIGLOT=null;if(R.hidden)return;
  const AMFR=await AMF.near(L_.ll,1000).then(f=>({...AMF.summary(f),list:f.slice(0,10)})).catch(()=>null);let jt=W.__jt||'geotech',area=lot.area_m2&&lot.area_m2<=10000?lot.area_m2:lot.area_m2?2000:800;const I=interpretRules(study,jt);
  // numbering
@@ -1038,9 +1038,12 @@ async function slipQuery([name,svc,id,desc,o={}],ll,lot){
   const F=(d.features||[]).map(f=>{const a=lowA(f.attributes);const g=f.geometry;if(g){a._geom=g;if(g.x!=null)a._distance_m=Math.round(map.distance(ll,L.latLng(g.y,g.x)))}return a});
   F.sort((a,b)=>(a._distance_m??0)-(b._distance_m??0));return{success:true,count:F.length,features:F}}
  catch(e){return{success:false,error:String(e.message||e)}}}
+const STC=new Map();function cachedStudy(ll,lot,onProg){const k=`${ll.lat.toFixed(5)},${ll.lng.toFixed(5)}|${lot?.land_id||lot?.area||''}`,h=STC.get(k);
+ if(h&&Date.now()-h.t<30*60e3){if(onProg)h.cb.push(onProg);h.p.then(()=>onProg?.(QL.length,QL.length));return h.p}
+ const e={t:Date.now(),cb:onProg?[onProg]:[]};const p=e.p=runStudy(ll,(i,n)=>{for(const f of e.cb)try{f(i,n)}catch(_){}},lot);STC.set(k,e);p.catch(()=>STC.delete(k));if(STC.size>20)STC.delete(STC.keys().next().value);return p}
 async function runStudy(ll,onProg,lot){const raw={};let i=0,done=0;const dP=runDistances(ll,lot).catch(()=>({}));
  const work=async()=>{while(i<QL.length){const q=QL[i++];raw[q[0]]=await slipQuery(q,ll,lot);onProg?.(++done,QL.length)}};
- const cP=siloClimate(ll).catch(e=>({error:String(e.message||e)}));await Promise.all(Array.from({length:8},work));const st=buildStudy(raw,ll);st.raw=raw;st.distances=await dP;st.climate=await cP;
+ const cP=siloClimate(ll).catch(e=>({error:String(e.message||e)}));await Promise.all(Array.from({length:12},work));const st=buildStudy(raw,ll);st.raw=raw;st.distances=await dP;st.climate=await cP;
  if(lot){st.lot_used=true;st.sections.lot={land_id:lot.land_id,address:lot.address,area_m2:lot.area,lot_number:lot.lot_number}}return st}
 
 // ---- interpretation: a JavaScript port of GeoDesk v11 desktop_study.py (interpret_*) and interpret_rules.py ----
@@ -1313,6 +1316,7 @@ async function viewPanel(ll,label){rescueReq();const tok=++_idTok,lotP=LOTMODE?g
  $('#rpDesk').onclick=()=>openReport('desk');$('#rpOpen').onclick=()=>openReport('gw');if(!v){$('#rpOpen').disabled=$('#rpDesk').disabled=$('#rpSse').disabled=true}
  $('#link').onclick=()=>{writeHash();navigator.clipboard.writeText(location.href).then(()=>$('#link').textContent='Link copied',()=>prompt('Copy this link',location.href))};
  let lot=null;if(lotP){lot=await lotP;if(tok!==_idTok)return;LOTSEL=lot;drawLot();$('#lotInfo').textContent=lot?`${lot.address||'Lot'}${lot.lot_number?` (Lot ${lot.lot_number})`:''} · ${lot.area.toLocaleString('en-AU')} m²`:'No lot found at this point; using the point.'}
+ if(VIEW==='desk')setTimeout(()=>{if(tok===_idTok&&VIEW==='desk')cachedStudy(ll,lot).catch(()=>{})},1500);
  if(VIEW==='desk')keyFindings(ll,lot).then(h=>{if(tok===_idTok&&$('#keyf'))$('#keyf').innerHTML=h}).catch(()=>{$('#keyf')&&($('#keyf').innerHTML='<p class="sub">Key findings could not be checked. Tap the map again.</p>')});
  else runDistances(ll,lot).then(D=>{if(tok!==_idTok||!$('#dist'))return;$('#dist').innerHTML=distRows(D,!!lot).map(([l,d,i])=>`<div><span>${esc(l)}</span><b>${esc(d)}</b>${i?` <i>· ${esc(i)}</i>`:''}</div>`).join('')}).catch(()=>{$('#dist')&&($('#dist').innerHTML='<p class="sub">Distances could not be measured. Tap the map again.</p>')});
  if(!ids.length)return;const R_=await identifyAt(ll,ids,lot);if(tok!==_idTok||!$('#idl'))return;
