@@ -181,7 +181,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
 @media(prefers-reduced-motion:reduce){#panel{transition:none}}
 .leaflet-control-attribution{font-size:10.5px;line-height:1.4;max-width:calc(100vw - 24px)}
 .amfp table{border-collapse:collapse;margin:6px 0;font-size:12px}.amfp td{padding:1px 6px 1px 0;vertical-align:top}.amfp td:first-child{color:#666;white-space:nowrap}.amfp .small{font-size:11px;line-height:1.35}
-</style></head><body class="v-wt">
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.presets button{font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid #bbb;background:#fff;cursor:pointer;min-height:32px}.presets button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}</style></head><body class="v-wt">
 <div class="bar">
   <div class="brand"><b>WA groundwater screening</b><span id="status">Loading…</span></div>
   <form class="find" role="search" onsubmit="return false"><input id="q" list="places" placeholder="Address, town, lat lon or MGA50 E N" autocomplete="off" aria-label="Find a site"><button id="go" type="submit">Find</button></form>
@@ -200,6 +200,7 @@ details{margin-top:24px;font-size:13px;border-top:1px solid var(--rule);padding-
   <h3>On the map</h3>
   <input type="search" id="lyrQ" placeholder="Search layers, e.g. flood, tenement, contours" aria-label="Search layers" style="width:100%;font-size:16px;padding:8px 10px;margin:0 0 8px;border:1px solid #c8c8c8;border-radius:8px">
   <p class="sub" id="lyrN" style="margin:-4px 0 8px" hidden></p>
+  <div id="presets" class="presets" aria-label="Layer presets"></div>
   <details class="sg" id="gwGrp" open><summary>Groundwater<span class="n"></span></summary><div class="chk">
     <label><input type="checkbox" id="lDepth" checked><span class="sw" style="background:linear-gradient(90deg,#1f4e9e,#a6dba0,#fdae61,#a50026)"></span> Groundwater depth (WML model)</label>
     <label><input type="checkbox" id="bWT" checked><span class="sw" style="background:#111"></span> Watertable bores</label>
@@ -1535,6 +1536,17 @@ AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entri
  let _t;map.on('moveend',()=>{if(!AMF.on.size)return;clearTimeout(_t);_t=setTimeout(AMF.draw,150)});
  const a=new URLSearchParams(location.hash.slice(1)).get('a');if(a)for(const k of a.split('.'))if(AMF.G[k])AMF.set(k,true)};
 AMF.init();
+var PRESETS=[
+ ['SSE site','Soils, drainage, waterlogging, ASS, flooding, water source protection and bore suitability',['sl','lq7','lq19','lqp','lqm','ass','fl','pdw','whpz','gbs','lps','cad'],[],0],
+ ['Geotech lot','Surface and bedrock geology, soils, excavation, instability, ASS, contamination and contours',['gcz','gbr','reg','sl','wasg','lq20','lq18','ass','csd','c10','cad'],[],0],
+ ['Mining area','Bedrock, regolith, structures, tenements, mines, exploration reports, old workings and footprints',['gbr','reg','lin','ten','tdead','mdx','wmx','mfb'],['ug','col','oc','sw','reh'],1],
+ ['Coastal','Coastal planning, ASS, flooding, seawater interface, groundwater depth and salinity',['spp','ass','fl','flp','swi2','dtgw','sal','gcz','lps','cad'],[],0],
+ ['Planning and heritage','Zoning, bushfire, heritage, contaminated sites and water source protection',['lps','bpa','ach','achp','csd','pdw','whpz','cad'],[],0]];
+function applyPreset(i){const P=PRESETS[i];if(!P)return;for(const id of[...OVON])if(!isSw(id))setOv(id,false);for(const k of[...AMF.on])AMF.set(k,false);if(MFP.on)MFP.set(false);
+ setView('desk');for(const id of P[2])if(ALL.find(o=>o[0]===id))setOv(id,true);for(const k of P[3])AMF.set(k,true);if(P[4])MFP.set(true);
+ document.querySelectorAll('#presets button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));writeHash();if(last?.ll)query(last.ll,last.label)}
+$('#presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" title="${esc(p[1])}" data-p="${i}">${esc(p[0])}</button>`).join('')+'<button type="button" data-p="x">Clear</button>';
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='x'){for(const id of[...OVON])if(!isSw(id))setOv(id,false);for(const k of[...AMF.on])AMF.set(k,false);if(MFP.on)MFP.set(false);document.querySelectorAll('#presets button').forEach(x=>x.setAttribute('aria-pressed',false));writeHash();return}applyPreset(+b.dataset.p)});
 function imgIdTargets(){const V=new Set(['hap','idx','cp','obl']),T=[];for(const[id,show]of Object.entries(typeof IMGON!=='undefined'?IMGON:{})){if(!V.has(id))continue;const o=IMGS.find(x=>x[0]===id);const t=(o[3].find(z=>z[1]===show)||[''])[0];T.push(['im_'+id,'Imagery',o[1]+(o[3].length>1?` (${t})`:''),o[2],String(show)])}return T}
 async function localHits(ll){let h='';
  if(AMF.on?.size){const f=await AMF.near(ll,30).catch(()=>[]);if(f.length)h+=`<h3>Abandoned mine features within 30 m</h3>${f.slice(0,4).map(a=>`<div class="f"><b>${esc(AMF.title(a))}</b></div>`).join('')}`}
