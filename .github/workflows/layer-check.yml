@@ -1,0 +1,35 @@
+name: Nightly SLIP layer check
+on:
+  schedule:
+    - cron: '17 18 * * *'   # about 2:17 am Perth time
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            index.html
+            tools/check_layers.py
+      - name: Check every SLIP layer the site uses
+        id: chk
+        run: |
+          set +e
+          python3 tools/check_layers.py index.html > report.md
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or update an issue when layers break
+        if: steps.chk.outputs.status != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --label layer-check --state open --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file report.md
+          else gh label create layer-check --color d93f0b 2>/dev/null; gh issue create --title "SLIP layers broken" --label layer-check --body-file report.md; fi
+      - name: Fail the run so it shows red
+        if: steps.chk.outputs.status != '0'
+        run: exit 1
