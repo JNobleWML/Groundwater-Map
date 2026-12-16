@@ -23,11 +23,11 @@ $('#layers').addEventListener('click',async e=>{const b=e.target.closest('button
  const d=document.createElement('div');d.className='infbox sub';d.innerHTML=rows.join('');lab.after(d)},true);
 $('#out').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(!b)return;const[la,lo,p,...lab]=b.dataset.ex.split(',');const ll=L.latLng(+la,+lo);applyPreset(+p);map.setView(ll,16);query(ll,lab.join(','))});
 var PRESETS=[
- ['SSE site','Soils, drainage, waterlogging, ASS, flooding, water source protection and bore suitability',['sl','lq7','lq19','lqp','lqm','ass','fl','pdw','whpz','gbs','lps','cad'],[],0],
+ ['SSE site','Soils, drainage, waterlogging, ASS, flooding, water source protection and bore suitability',['sl','lq7','lq19','lqp','lqm','ass','fl','pdw','whpz','gbs','rsz','cad'],[],0],
  ['Geotech lot','Surface and bedrock geology, soils, excavation, instability, ASS, contamination and contours',['gcz','gbr','reg','sl','wasg','lq20','lq18','ass','csd','c10','cad'],[],0],
  ['Mining area','Bedrock, regolith, structures, tenements, mines, exploration reports, old workings and footprints',['gbr','reg','lin','ten','tdead','mdx','wmx','mfb'],['ug','col','oc','sw','reh'],1],
- ['Coastal','Coastal planning, ASS, flooding, seawater interface, groundwater depth and salinity',['spp','ass','fl','flp','swi2','dtgw','sal','gcz','lps','cad'],[],0],
- ['Planning and heritage','Zoning, bushfire, heritage, contaminated sites and water source protection',['lps','bpa','ach','achp','csd','pdw','whpz','cad'],[],0]];
+ ['Coastal','Coastal planning, ASS, flooding, seawater interface, groundwater depth and salinity',['spp','ass','fl','flp','swi2','dtgw','sal','gcz','rsz','cad'],[],0],
+ ['Planning and heritage','Zoning, bushfire, heritage, contaminated sites and water source protection',['rsz','bpa','ach','achp','csd','pdw','whpz','cad'],[],0]];
 function applyPreset(i){const P=PRESETS[i];if(!P)return;for(const id of[...OVON])if(!isSw(id))setOv(id,false);for(const k of[...AMF.on])AMF.set(k,false);if(MFP.on)MFP.set(false);
  setView('desk');for(const id of P[2])if(ALL.find(o=>o[0]===id))setOv(id,true);for(const k of P[3])AMF.set(k,true);if(P[4])MFP.set(true);
  document.querySelectorAll('#presets button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));writeHash();if(last?.ll)query(last.ll,last.label)}
