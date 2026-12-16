@@ -449,7 +449,7 @@ new MutationObserver(()=>{$('#status2').textContent=$('#status').textContent}).o
 let HASH_OK=false,MORE=false;
 function writeHash(){if(!HASH_OK)return;const q=new URLSearchParams();
  if(last?.ll)q.set('s',last.ll.lat.toFixed(5)+','+last.ll.lng.toFixed(5));else{const c=map.getCenter();q.set('c',c.lat.toFixed(4)+','+c.lng.toFixed(4))}
- q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}if(!LOTMODE)q.set('lot','0');if(AMF.on?.size)q.set('a',[...AMF.on].join('.'));
+ q.set('z',map.getZoom().toFixed(2).replace(/\.?0+$/,''));if(mode!=='dmin')q.set('m',mode);if(+$('#base').value!==.5)q.set('b',$('#base').value);if(+$('#sep').value!==1.5)q.set('sep',$('#sep').value);if(bm!=='topo')q.set('bm',bm);if(OVON.size)q.set('o',[...OVON].join('.'));if(VIEW!=='wt'){q.set('v',VIEW);if($('#lDepth').checked)q.set('d','1')}if(!LOTMODE)q.set('lot','0');if(AMF.on?.size)q.set('a',[...AMF.on].join('.'));if(typeof MFP!=='undefined'&&MFP.on)q.set('mf','1');
  if(last?.label&&!/^-?\d/.test(last.label))q.set('n',last.label);history.replaceState(null,'','#'+q.toString())}
 function readHash(){const q=new URLSearchParams(location.hash.slice(1)),ll=s=>{const a=(s||'').split(',').map(Number);return a.length===2&&a.every(isFinite)?L.latLng(a[0],a[1]):null};
  return{s:ll(q.get('s')),c:ll(q.get('c')),z:+q.get('z')||null,m:q.get('m'),b:q.get('b'),sep:q.get('sep'),bm:q.get('bm'),n:q.get('n'),o:q.get('o'),v:q.get('v'),d:q.get('d'),lot:q.get('lot')}}
@@ -1498,6 +1498,18 @@ AMF.init=()=>{AMF.lg=L.layerGroup().addTo(map);$('#amfL').innerHTML=Object.entri
  let _t;map.on('moveend',()=>{if(!AMF.on.size)return;clearTimeout(_t);_t=setTimeout(AMF.draw,150)});
  const a=new URLSearchParams(location.hash.slice(1)).get('a');if(a)for(const k of a.split('.'))if(AMF.G[k])AMF.set(k,true)};
 AMF.init();
+var MFP={on:false,lg:null};
+MFP.set=async on=>{MFP.on=on;const cb=document.getElementById('mfpOn');if(cb)cb.checked=on;writeHash();
+ const AT='Mine footprints: Tang &amp; Werner (2023), CC BY 4.0';
+ if(!on){if(MFP.lg)map.removeLayer(MFP.lg);map.attributionControl.removeAttribution(AT);return}
+ map.attributionControl.addAttribution(AT);
+ if(!MFP.lg){const d=await gjson('data/minefoot.json');const rd=L.canvas({padding:.3});
+  MFP.lg=L.layerGroup(d.f.map(([ha,rings])=>L.polygon(rings.map(r=>{const o=[];for(let i=0;i<r.length;i+=2)o.push([r[i+1]/1e5,r[i]/1e5]);return o}),{renderer:rd,color:'#7a1f5c',weight:1,fillColor:'#c2185b',fillOpacity:.25,bubblingMouseEvents:false})
+   .bindPopup(`<div class="amfp"><b>Mapped mine footprint</b><div class="small">About ${ha>=100?Math.round(ha).toLocaleString():ha.toFixed(1)} ha of mine disturbance (pits, dumps, tailings or plant) traced from 2019 satellite imagery. Outlines are approximate.</div><div class="small" style="margin-top:4px">Tang &amp; Werner (2023), CC BY 4.0</div></div>`,{maxWidth:300})))}
+ if(MFP.on)MFP.lg.addTo(map)};
+$('#amfL').insertAdjacentHTML('beforeend','<label style="margin-top:6px"><input type="checkbox" id="mfpOn"><span class="sw" style="background:#c2185b;opacity:.6"></span> Mine footprints from satellite imagery (2019)</label>');
+$('#mfpOn').addEventListener('change',e=>MFP.set(e.target.checked));
+if(new URLSearchParams(location.hash.slice(1)).get('mf')==='1')MFP.set(true);
 
 slipPanel();
 boot().catch(e=>{$('#status').textContent='Load error: '+e.message});
