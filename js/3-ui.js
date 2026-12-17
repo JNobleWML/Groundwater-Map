@@ -63,7 +63,7 @@ async function overlays(){   // rivers/roads, localities and bores fetched at th
  Promise.all(['data/roads_major.json',...($('#lHy').checked?['data/hydro_major.json']:[])].map(u=>gjson(u).catch(e=>console.error(e)))),   // watercourses (5 MB) load only when switched on
  Promise.all([gjson('data/places.json').then(p=>{$('#places').innerHTML=p.map(x=>`<option value="${esc(x[0])}">`).join('');window._places=p;
   toggle(L.layerGroup(p.filter(x=>x[3]==='town').map(x=>L.marker([x[1],x[2]],{icon:L.divIcon({className:'lbl',html:esc(x[0]),iconSize:null}),interactive:false}))),'#lLoc',9)}),
- gjson('data/localities.geojson').then(g=>{toggle(L.layerGroup(L.geoJSON(g,{pane:'loc',style:{color:'#444',weight:.6,fill:false,opacity:.7,smoothFactor:2},interactive:false}).getLayers()),'#lLoc',10);delete _gj['data/localities.geojson']})].map(p=>p.catch(e=>console.error(e)))),
+ Promise.resolve(locBoundaries())].map(p=>p.catch(e=>console.error(e)))),
  (async()=>{const [parts,nt,wp]=await Promise.all([Promise.all(IDX.bore_files.map(gjson)),IDX.notes_file&&gjson(IDX.notes_file),IDX.wml_perched_file&&gjson(IDX.wml_perched_file)]);const C0=cols(parts[0]),own=(la,lo)=>IDX.sheets.find(m=>lo>=m.sheet[0]&&lo<m.sheet[2]&&la>=m.sheet[1]&&la<m.sheet[3])?.block,keep=new Map();
  IDX.bore_files.forEach((f,fi)=>{const blk=(f.match(/bores_(\w+)\.json/)||[])[1];for(const r of parts[fi].rows){const k=r[C0.ref]+'@'+r[C0.lat].toFixed(5)+','+r[C0.lon].toFixed(5),o=keep.get(k);
   if(!o||(o.b!==own(r[C0.lat],r[C0.lon])&&blk===own(r[C0.lat],r[C0.lon])))keep.set(k,{r,b:blk})}});   // a bore near a block edge is in each overlapping block's file
@@ -138,3 +138,11 @@ map.on('dragstart',()=>{if(isPhone())$('#panel').classList.remove('open')});
 // ---------- SLIP overlays and desktop-study lookups ----------
 // Layer list as GeoDesk v11 (data_sources.py and map_images.py), checked against the live SLIP services on 13 Dec 2026.
 // Every query asks for all fields (outFields=*): two GeoDesk layers (500K bedrock, 1% AEP floodway) now reject the old field lists.
+
+// locality boundaries: drawn live from Landgate Localities (LGATE-234) for the area in view, simplified to about one screen pixel,
+// so the lines follow the same roads and creeks as the base map at every zoom (a bundled, pre-simplified file drifted by tens of metres)
+function locBoundaries(){const lay=window._locLay=L.geoJSON(null,{pane:'loc',style:{color:'#444',weight:.7,fill:false,opacity:.75},interactive:false});let tok=0,tm=null;
+ const load=async()=>{if(!$('#lLoc').checked||map.getZoom()<10){lay.remove();return}lay.addTo(map);const t=++tok,b=map.getBounds().pad(.2),px=(b.getEast()-b.getWest())/map.getSize().x;
+  const p=new URLSearchParams({geometry:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'name',returnGeometry:'true',outSR:'4326',maxAllowableOffset:(px*.8).toFixed(6),geometryPrecision:'6',f:'geojson'});
+  try{const r=await fetch('https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Boundaries/MapServer/16/query',{method:'POST',body:p});const g=await r.json();if(t!==tok)return;lay.clearLayers();lay.addData(g)}catch(e){console.warn('localities',e)}};
+ const q=()=>{clearTimeout(tm);tm=setTimeout(load,250)};map.on('moveend',q);$('#lLoc').addEventListener('change',load);load()}

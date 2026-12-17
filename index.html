@@ -4,7 +4,7 @@
 <title>WA Groundwater Screening Map</title>
 <link rel="stylesheet" href="leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261217"></head><body class="v-wt">
+<link rel="stylesheet" href="css/app.css?v=20261217b"></head><body class="v-wt">
 <div class="bar">
   <div class="brand"><b>WA groundwater screening</b><span id="status">Loading…</span></div>
   <form class="find" role="search" onsubmit="return false"><input id="q" list="places" placeholder="Address, town, lat lon or MGA50 E N" autocomplete="off" aria-label="Find a site"><button id="go" type="submit">Find</button></form>
@@ -93,10 +93,10 @@ onmessage=async({data:{url,nx,ny,id,cs,ver}})=>{try{const res=await get(url,ver)
   const v=255*Math.max(0,Math.cos(Z)*Math.cos(sl)+Math.sin(Z)*Math.sin(sl)*Math.cos(AZ-as));hill[4*i]=hill[4*i+1]=hill[4*i+2]=v;hill[4*i+3]=255}
  postMessage({id,s,hill},[...Object.values(s).map(a=>a.buffer),hill.buffer])}catch(e){postMessage({id,err:String(e)})}};
 </script>
-<script src="js/1-core.js?v=20261217"></script>
-<script src="js/2-report.js?v=20261217"></script>
-<script src="js/3-ui.js?v=20261217"></script>
-<script src="js/4-layers.js?v=20261217"></script>
-<script src="js/5-panel.js?v=20261217"></script>
-<script src="js/6-extras.js?v=20261217"></script><script src="menu.js"></script>
+<script src="js/1-core.js?v=20261217b"></script>
+<script src="js/2-report.js?v=20261217b"></script>
+<script src="js/3-ui.js?v=20261217b"></script>
+<script src="js/4-layers.js?v=20261217b"></script>
+<script src="js/5-panel.js?v=20261217b"></script>
+<script src="js/6-extras.js?v=20261217b"></script><script src="menu.js"></script>
 </body></html>
