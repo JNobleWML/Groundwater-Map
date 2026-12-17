@@ -1,5 +1,5 @@
 // WA groundwater screening: core (part 1 of 6). Loaded in order by index.html; all parts share one global scope.
-var APPCSS='';fetch('css/app.css?v=20261217b').then(r=>r.text()).then(t=>APPCSS=t).catch(()=>{});
+var APPCSS='';fetch('css/app.css?v=20261217c').then(r=>r.text()).then(t=>APPCSS=t).catch(()=>{});
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 for(const z of [49,50,51,52])proj4.defs('MGA'+z,`+proj=utm +zone=${z} +south +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs`);
 const mgaZ=lon=>Math.min(52,Math.max(49,Math.floor((lon+180)/6)+1));

@@ -13,8 +13,8 @@ button,input,select{font:inherit;color:inherit}
 /* tool bar */
 .bar{height:var(--bar);display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--rule);background:var(--bg);position:relative;z-index:1001}
 .brand{display:flex;flex-direction:column;line-height:1.1;flex:none}
-.brand b{font-size:16px;font-weight:700;letter-spacing:-.01em}
-.brand span{font-size:11px;color:var(--mute)}
+.brand b{font-size:16px;font-weight:700;letter-spacing:-.01em;text-box:trim-both cap alphabetic}
+.brand span{font-size:11px;color:var(--mute)}.brand span:empty{display:none}
 .find{display:flex;flex:1 1 280px;min-width:190px;max-width:420px;height:36px;border:1px solid var(--rule);border-radius:18px;background:var(--plane);overflow:hidden}
 .find input{flex:1;border:0;background:none;padding:0 14px;font-size:15px;outline:none}
 .find:focus-within{outline:3px solid var(--acc);outline-offset:1px}
